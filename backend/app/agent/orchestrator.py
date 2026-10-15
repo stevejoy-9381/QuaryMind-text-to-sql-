@@ -14,6 +14,7 @@ import time
 from typing import Any, Generator, Optional, Union
 import uuid
 
+from app.agent.charts import recommend_chart
 from app.agent.clarifier import (
     Clarification,
     build_clarification,
@@ -191,21 +192,21 @@ class AgentRun:
 
         return cleaned
 
-    def _infer_chart(self, exec_res: ExecutionResult) -> dict[str, Any]:
-        """Infer recommended chart visualization keys based on result column types."""
-        cols = exec_res.columns
-        x_key = cols[0]["name"]
-        y_keys = [c["name"] for c in cols[1:] if "int" in c["type"] or "numeric" in c["type"] or "float" in c["type"]]
-
-        if not y_keys and len(cols) > 1:
-            y_keys = [cols[1]["name"]]
-
-        return {
-            "chart_type": "bar" if len(exec_res.rows) <= 20 else "line",
-            "x_key": x_key,
-            "y_keys": y_keys,
-            "title": f"Results for: {self.question[:50]}",
-        }
+    def _infer_chart(self, exec_res: ExecutionResult) -> Optional[dict[str, Any]]:
+        """Infer recommended chart specification based on result column types and shape."""
+        spec = recommend_chart(
+            columns=exec_res.columns,
+            rows=exec_res.rows,
+            title=f"Results for: {self.question[:50]}",
+        )
+        if spec.kind == "table":
+            return None
+        payload = spec.to_dict()
+        # Ensure backward compatibility with UI expecting chart_type, x_key, y_keys
+        payload["chart_type"] = spec.kind
+        payload["x_key"] = spec.x
+        payload["y_keys"] = [spec.y] if isinstance(spec.y, str) else (spec.y or [])
+        return payload
 
     def _explain_results(self, question: str, sql: str, exec_res: ExecutionResult) -> str:
         """Call explain_result to synthesize executive insights from database rows."""
@@ -611,7 +612,9 @@ class AgentRun:
         if isinstance(exec_res, ExecutionResult):
             # Emit chart event if suitable
             if len(exec_res.columns) >= 2 and exec_res.row_count > 0:
-                yield AgentEvent("chart", self._infer_chart(exec_res))
+                chart_payload = self._infer_chart(exec_res)
+                if chart_payload:
+                    yield AgentEvent("chart", chart_payload)
 
             # --- 8. STATE: EXPLAIN ---
             self.state = "EXPLAIN"
