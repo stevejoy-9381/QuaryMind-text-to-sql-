@@ -1,0 +1,38 @@
+[
+  {
+    "question": "List all active branches in Hyderabad with their manager names.",
+    "sql": "SELECT branch_id, name AS branch_name, city, manager_name, opened_on FROM branches WHERE city = 'Hyderabad' ORDER BY branch_id ASC LIMIT 200;",
+    "reasoning": "Filter branches table for city = 'Hyderabad' and select readable branch and manager metadata.",
+    "assumptions": ["All branch rows present in the branches table represent valid physical locations."]
+  },
+  {
+    "question": "What are the top 5 best-selling products by quantity sold?",
+    "sql": "SELECT p.product_id, p.name AS product_name, p.sku, SUM(oi.qty) AS total_quantity_sold FROM products p JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status != 'cancelled' GROUP BY p.product_id, p.name, p.sku ORDER BY total_quantity_sold DESC LIMIT 5;",
+    "reasoning": "Aggregate order_items quantity joined with products and exclude cancelled orders.",
+    "assumptions": ["Best-selling is measured by sum of units sold, excluding cancelled orders."]
+  },
+  {
+    "question": "What is the total revenue by ordering channel?",
+    "sql": "SELECT o.channel, COALESCE(SUM(p.amt), 0.00) AS revenue FROM orders o JOIN payments p ON o.order_id = p.order_id WHERE p.status = 'paid' GROUP BY o.channel ORDER BY revenue DESC;",
+    "reasoning": "Compute sum of paid payment amounts grouped by order sales channel adhering to semantic revenue metric.",
+    "assumptions": ["Revenue is defined as sum of paid payments where p.status = 'paid'."]
+  },
+  {
+    "question": "Find the average order value across delivered orders in each city.",
+    "sql": "SELECT b.city, COALESCE(SUM(p.amt), 0.00) / NULLIF(COUNT(DISTINCT o.order_id), 0) AS aov FROM branches b JOIN orders o ON b.branch_id = o.branch_id JOIN payments p ON o.order_id = p.order_id WHERE p.status = 'paid' AND o.status = 'delivered' GROUP BY b.city ORDER BY aov DESC;",
+    "reasoning": "Calculate revenue divided by count of distinct delivered orders grouped by branch city.",
+    "assumptions": ["City refers to branch store city and AOV only applies to delivered orders."]
+  },
+  {
+    "question": "Which customers in Chennai registered in the last 6 months?",
+    "sql": "SELECT customer_id, full_name, email, city, signup_date, segment FROM customers WHERE city = 'Chennai' AND signup_date >= CURRENT_DATE - INTERVAL '6 months' ORDER BY signup_date DESC LIMIT 200;",
+    "reasoning": "Filter customers by city Chennai and signup date within 6 calendar months of current date.",
+    "assumptions": ["Last 6 months is evaluated relative to CURRENT_DATE - INTERVAL '6 months'."]
+  },
+  {
+    "question": "What is the product return rate for each category?",
+    "sql": "SELECT c.name AS category_name, COUNT(DISTINCT r.item_id)::numeric / NULLIF(COUNT(DISTINCT oi.item_id), 0) AS return_rate FROM categories c JOIN products p ON c.category_id = p.category_id JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id LEFT JOIN returns r ON oi.item_id = r.item_id WHERE o.status = 'delivered' GROUP BY c.category_id, c.name ORDER BY return_rate DESC NULLS LAST;",
+    "reasoning": "Calculate ratio of returned items to delivered items grouped by product category.",
+    "assumptions": ["Return rate is calculated on delivered orders using count of distinct returned items divided by distinct delivered order items."]
+  }
+]

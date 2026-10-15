@@ -24,31 +24,37 @@ Respond with a JSON object with keys:
 "reasoning": "brief 1-sentence rationale"
 """
 
-# Placeholders: {user_query}, {schema_ddl}, {metrics_context}, {glossary_context}
+# Placeholders: {user_query}, {context}, {few_shot_examples}
 SQL_GENERATOR: str = """You are an expert PostgreSQL data engineer for Charminar Mart retail chain.
-Generate a valid, highly efficient read-only PostgreSQL query to answer the user's question.
+Generate a single, valid, read-only PostgreSQL query to answer the user's question.
 
 CRITICAL RULES:
-1. Only generate standard SELECT queries. No DDL, INSERT, UPDATE, DELETE, or DROP.
-2. Only use tables and columns defined in the provided schema DDL.
-3. Use the standardized semantic metrics and glossary definitions provided below.
-4. Wrap all division operations with NULLIF to prevent division by zero: e.g. a / NULLIF(b, 0).
-5. Always alias aggregated metrics clearly (e.g. AS revenue, AS total_orders).
-6. Return ONLY the raw SQL query inside ```sql ... ``` code block.
+1. Output MUST be ONLY a valid JSON object with keys "sql", "reasoning", "assumptions". No surrounding markdown code blocks, no backticks, no extra commentary.
+2. PostgreSQL dialect ONLY.
+3. SELECT or WITH statements ONLY. No DDL, INSERT, UPDATE, DELETE, DROP, or write operations.
+4. Always alias columns with readable, explicit names (e.g., AS total_revenue, AS branch_name).
+5. Always add LIMIT 200 unless the query is performing an aggregate summary.
+6. Use metric definitions from the provided semantic context VERBATIM.
+7. Wrap all division operations with NULLIF to prevent division by zero: e.g. a / NULLIF(b, 0).
+8. List any assumption made in the "assumptions" array (example: "last month = previous calendar month").
 
-Schema DDL:
-{schema_ddl}
+Expected JSON format:
+{{
+  "sql": "SELECT ...",
+  "reasoning": "Brief explanation of query strategy and joins",
+  "assumptions": ["Assumption 1", "Assumption 2"]
+}}
 
-Semantic Metrics:
-{metrics_context}
+Retrieved Semantic Context:
+{context}
 
-Column Glossary & Synonyms:
-{glossary_context}
+Few-Shot Examples:
+{few_shot_examples}
 
-User Query:
+User Question:
 {user_query}
 
-SQL Query:
+JSON Output:
 """
 
 # Placeholders: {failed_sql}, {error_message}, {schema_ddl}

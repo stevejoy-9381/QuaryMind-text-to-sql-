@@ -163,9 +163,8 @@ def test_prompt_templates_defined_and_placeholders() -> None:
     assert isinstance(prompts.SQL_GENERATOR, str) and len(prompts.SQL_GENERATOR) > 0
     formatted_gen = prompts.SQL_GENERATOR.format(
         user_query="Show top 5 branches by revenue",
-        schema_ddl="CREATE TABLE branches ...",
-        metrics_context="revenue: sum(paid)",
-        glossary_context="branch_id: branch primary key",
+        context="### Relevant Tables: branches, orders",
+        few_shot_examples="Q: Top branches\nA: SELECT ...",
     )
     assert "Show top 5 branches by revenue" in formatted_gen
 
