@@ -7,11 +7,20 @@ const config: Config = {
   ],
   darkMode: ['class', '[data-theme="dark"]'],
   theme: {
-    // WHY: Setting colors directly on theme replaces and disables default Tailwind colors
+    // WHY: Setting colors directly eliminates default Tailwind palette (blue, slate, gray, etc.)
     colors: {
       transparent: 'transparent',
       current: 'currentColor',
-      oat: 'var(--color-oat)',
+      // Roastery Palette (Alpha-aware RGB format)
+      espresso: 'rgb(44 24 16 / <alpha-value>)',
+      roast:    'rgb(74 44 42 / <alpha-value>)',
+      latte:    'rgb(111 78 55 / <alpha-value>)',
+      cream:    'rgb(245 240 230 / <alpha-value>)',
+      oat:      'rgb(232 220 196 / <alpha-value>)',
+      biscuit:  'rgb(217 195 176 / <alpha-value>)',
+      caramel:  'rgb(200 125 85 / <alpha-value>)',
+
+      // Oat Studio design system tokens preserved for /styleguide
       paper: 'var(--color-paper)',
       'moss-ink': 'var(--color-moss-ink)',
       'moss-soft': 'var(--color-moss-soft)',
@@ -43,46 +52,30 @@ const config: Config = {
       text: 'var(--color-text)',
       'text-muted': 'var(--color-text-muted)',
     },
-    fontFamily: {
-      display: ['"Instrument Serif"', 'serif'],
-      heading: ['"Instrument Serif"', 'serif'],
-      sans: ['"DM Sans"', 'sans-serif'],
-      mono: ['"JetBrains Mono"', 'monospace'],
-    },
-    fontSize: {
-      xs: ['12px', { lineHeight: '1.55' }],
-      sm: ['14px', { lineHeight: '1.55' }],
-      base: ['16px', { lineHeight: '1.55' }],
-      lg: ['18px', { lineHeight: '1.55' }],
-      xl: ['22px', { lineHeight: '1.2' }],
-      '2xl': ['28px', { lineHeight: '1.15' }],
-      '3xl': ['40px', { lineHeight: '1.05' }],
-      '4xl': ['56px', { lineHeight: '1.05' }],
-      '5xl': ['72px', { lineHeight: '1.05' }],
-    },
-    borderRadius: {
-      none: '0',
-      sm: '8px',
-      input: '14px',
-      card: '24px',
-      hero: '36px',
-      pill: '9999px',
-      full: '9999px',
-    },
-    boxShadow: {
-      none: 'none',
-      soft: 'var(--shadow-warm-soft)',
-    },
     extend: {
+      fontFamily: {
+        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+        heading: ['"Playfair Display"', 'Georgia', 'serif'],
+        body: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+      },
+      boxShadow: {
+        'warm': '0 20px 40px -15px rgba(44, 24, 16, 0.12)',
+        'warm-lg': '0 25px 50px -12px rgba(44, 24, 16, 0.22)',
+        'soft': 'var(--shadow-warm-soft)',
+      },
       maxWidth: {
         content: '1200px',
+      },
+      borderRadius: {
+        'xl': '16px',
+        '2xl': '20px',
+        '3xl': '24px',
       },
       transitionDuration: {
         fast: '180ms',
         panel: '420ms',
-      },
-      transitionTimingFunction: {
-        smooth: 'cubic-bezier(0, 0, 0.2, 1)',
       },
     },
   },
