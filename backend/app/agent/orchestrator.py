@@ -15,6 +15,7 @@ from app.agent.generator import GeneratedSQL, GenerationFormatError, generate_sq
 from app.agent.llm import LLMProvider, GroqProvider
 from app.agent.prompts import CLARIFIER, EXPLAINER, ROUTER, SQL_REPAIR
 from app.agent.retriever import RetrievedContext, retrieve
+from app.agent.router import RouteDecision, classify, OUT_OF_SCOPE_REFUSAL
 from app.db.executor import ExecutionError, ExecutionResult, execute_sql
 from app.security.input_guard import guard_input
 from app.security.validator import validate
@@ -193,34 +194,40 @@ class AgentRun:
             yield AgentEvent("done", {"status": "FAILED", "counters": self.counters.to_dict()})
             return
 
-        # Intent classification via router prompt
-        tables_summary = "branches, customers, categories, products, orders, order_items, payments, returns"
-        router_prompt = ROUTER.format(user_query=self.question, tables_summary=tables_summary)
-        router_raw = self._call_llm(
-            system="You are the intent router for QueryMind. Output JSON with intent.",
-            prompt=router_prompt,
+        # Classify question via router (rules + LLM confirmation)
+        route_decision = classify(
+            question=self.question,
+            history=self.history,
+            provider=self.provider,
+            call_llm=self._call_llm,
         )
+        yield AgentEvent("step", {
+            "step": "ROUTE",
+            "message": f"Classified question as {route_decision.kind} ({route_decision.reason})",
+        })
 
-        intent = "SQL_QUERY"
-        try:
-            router_data = json.loads(router_raw)
-            intent = router_data.get("intent", "SQL_QUERY")
-        except Exception:
-            # Fallback to SQL_QUERY if classification is unstructured
-            if "CLARIFICATION_NEEDED" in router_raw:
-                intent = "CLARIFICATION_NEEDED"
+        # DO NOT answer OUT_OF_SCOPE questions; return a polite refusal
+        if route_decision.kind == "OUT_OF_SCOPE":
+            self.state = "DONE"
+            yield AgentEvent("explanation", {
+                "explanation": OUT_OF_SCOPE_REFUSAL,
+                "summary": "Out of scope query politely declined",
+            })
+            self.counters.total_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+            yield AgentEvent("done", {"status": "DONE", "counters": self.counters.to_dict()})
+            return
 
         # ======================================================================
         # 2. STATE: CLARIFY (optional)
         # ======================================================================
-        if intent == "CLARIFICATION_NEEDED":
+        if route_decision.kind == "AMBIGUOUS":
             self.state = "CLARIFY"
             yield AgentEvent("step", {"step": "CLARIFY", "message": "Query requires user clarification"})
 
             clarify_prompt = CLARIFIER.format(
                 user_query=self.question,
-                ambiguity_reason="Missing specific filter dimensions or timeframe",
-                candidate_interpretations="Branch performance vs Customer demographics",
+                ambiguity_reason=route_decision.reason,
+                candidate_interpretations="Order frequency vs Total spending vs Margin",
             )
             clarification_text = self._call_llm(
                 system="You are the friendly retail analytics assistant. Formulate a clarifying question.",

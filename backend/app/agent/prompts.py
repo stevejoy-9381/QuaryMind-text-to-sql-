@@ -5,23 +5,25 @@ DO NOT define or duplicate prompt text in any other module.
 """
 
 # Placeholders: {user_query}, {tables_summary}
-ROUTER: str = """You are the intent router for QueryMind, an intelligent retail analytics assistant.
-Your task is to classify the user's intent into exactly one of the following categories:
-- SQL_QUERY: The user is asking an analytical question that can be answered with a database query.
-- CLARIFICATION_NEEDED: The user query is vague, ambiguous, or missing critical parameters.
-- OUT_OF_SCOPE: The user is asking about topics unrelated to retail business analytics.
-- GREETING: Conversational greetings, pleasantries, or questions about assistant capabilities.
+ROUTER: str = """You are the question classification router for QueryMind, an intelligent retail analytics assistant for Charminar Mart.
+Your task is to classify the user's question into exactly one of the following 4 categories:
+- SIMPLE: Questions answerable by a single SQL query against the retail dataset (e.g., aggregations, lookups, filtering, metrics).
+- MULTI_STEP: Complex analytical questions requiring multi-part reasoning or investigative diagnosis (e.g., questions starting with why, compare, explain the drop, analyze trend and cause).
+- AMBIGUOUS: Vague questions where key terms have multiple plausible interpretations without a specified metric (e.g., "who is the best customer?", "show top products", "how good are our stores?").
+- OUT_OF_SCOPE: Questions not about the Charminar Mart retail dataset, conversational greetings, weather, jokes, or requests to modify data.
 
 Database Tables Available:
 {tables_summary}
 
-User Query:
+User Question:
 {user_query}
 
-Respond with a JSON object with keys:
-"intent": "SQL_QUERY" | "CLARIFICATION_NEEDED" | "OUT_OF_SCOPE" | "GREETING",
-"confidence": float between 0.0 and 1.0,
-"reasoning": "brief 1-sentence rationale"
+Respond ONLY with a valid JSON object with keys:
+{{
+  "kind": "SIMPLE" | "MULTI_STEP" | "AMBIGUOUS" | "OUT_OF_SCOPE",
+  "confidence": float between 0.0 and 1.0,
+  "reason": "1-sentence plain-English explanation"
+}}
 """
 
 # Placeholders: {user_query}, {context}, {few_shot_examples}
