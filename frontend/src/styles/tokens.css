@@ -1,0 +1,77 @@
+/* Oat Studio Design System Tokens */
+
+:root,
+html[data-theme="light"] {
+  /* Light Theme Palette */
+  --color-oat: #F4EEE2;
+  --color-paper: #FFFAF0;
+  --color-moss-ink: #1D2A23;
+  --color-moss-soft: #5B6B61;
+  --color-line: #E2D9C6;
+
+  /* Pastels & Deep Accents (Light) */
+  --color-lilac: #D8CBF4;
+  --color-lilac-deep: #6C4FD1;
+  --color-peach: #FFCFB3;
+  --color-mint: #C8EBD6;
+  --color-mint-deep: #2E7D57;
+  --color-butter: #FBE59B;
+  --color-rose: #F6C6D3;
+
+  /* Single Action Accent & Feedback */
+  --color-flare: #FF5A36;
+  --color-warning: #B7791F;
+  --color-danger: #C03A28;
+
+  /* Semantic UI mappings */
+  --color-bg: var(--color-oat);
+  --color-surface: var(--color-paper);
+  --color-surface-soft: var(--color-oat);
+  --color-border: var(--color-line);
+  --color-text: var(--color-moss-ink);
+  --color-text-muted: var(--color-moss-soft);
+
+  /* Shadows */
+  --shadow-warm-soft: 0 1px 0 rgba(29, 42, 35, 0.04), 0 12px 32px -12px rgba(29, 42, 35, 0.18);
+}
+
+html[data-theme="dark"] {
+  /* Dark Theme Palette (Night) */
+  --color-night: #111815;
+  --color-night-card: #1A2420;
+  --color-night-line: #2B3832;
+  --color-night-text: #F1ECDF;
+  --color-night-soft: #A3B0A8;
+
+  /* Mapping base tokens to dark surface equivalents */
+  --color-oat: #111815;
+  --color-paper: #1A2420;
+  --color-moss-ink: #F1ECDF;
+  --color-moss-soft: #A3B0A8;
+  --color-line: #2B3832;
+
+  /* Pastels at 18% opacity preserving hue over night-card */
+  --color-lilac: rgba(216, 203, 244, 0.18);
+  --color-lilac-deep: #9D84F7;
+  --color-peach: rgba(255, 207, 179, 0.18);
+  --color-mint: rgba(200, 235, 214, 0.18);
+  --color-mint-deep: #4ADE80;
+  --color-butter: rgba(251, 229, 155, 0.18);
+  --color-rose: rgba(246, 198, 211, 0.18);
+
+  /* Single Action Accent & Feedback */
+  --color-flare: #FF5A36;
+  --color-warning: #D8982D;
+  --color-danger: #E0523D;
+
+  /* Semantic UI mappings */
+  --color-bg: #111815;
+  --color-surface: #1A2420;
+  --color-surface-soft: #141C18;
+  --color-border: #2B3832;
+  --color-text: #F1ECDF;
+  --color-text-muted: #A3B0A8;
+
+  /* Warm soft shadow in dark theme */
+  --shadow-warm-soft: 0 1px 0 rgba(0, 0, 0, 0.25), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+}

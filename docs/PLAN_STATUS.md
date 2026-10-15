@@ -1,8 +1,8 @@
 # Plan Status
 
 - [ ] Prompt 0
-- [ ] Prompt 1
-- [ ] Prompt 2
+- [x] Prompt 1
+- [x] Prompt 2
 - [ ] Prompt 3
 - [ ] Prompt 4
 - [ ] Prompt 5
