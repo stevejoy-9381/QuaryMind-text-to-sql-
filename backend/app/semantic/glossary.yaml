@@ -1,0 +1,227 @@
+# Semantic Layer Column Glossary
+# Complete mapping of every table and column in the Charminar Mart demo schema
+
+tables:
+  branches:
+    description: "Physical retail branch outlets across South Indian cities"
+    columns:
+      branch_id:
+        description: "Unique numeric identifier for the retail branch location"
+        sample_values: [1, 5, 12]
+        synonyms: ["store_id", "location_id", "outlet_id"]
+      name:
+        description: "Full commercial name of the branch outlet"
+        sample_values: ["Charminar Mart - Banjara Hills", "Charminar Mart - Indiranagar", "Charminar Mart - T. Nagar"]
+        synonyms: ["branch_name", "store_name", "outlet_name"]
+      city:
+        description: "City where the branch outlet is located"
+        sample_values: ["Hyderabad", "Bengaluru", "Chennai"]
+        synonyms: ["metro", "town", "location_city"]
+      region:
+        description: "State or administrative region of the branch"
+        sample_values: ["Telangana", "Karnataka", "Tamil Nadu"]
+        synonyms: ["state", "territory", "province"]
+      opened_on:
+        description: "Date when the branch was officially launched"
+        sample_values: ["2020-01-15", "2020-02-18", "2022-08-15"]
+        synonyms: ["launch_date", "established_date", "opening_date"]
+      manager_name:
+        description: "Full name of the store general manager"
+        sample_values: ["Kiran Reddy", "Rajesh Hegde", "Lavanya Chowdary"]
+        synonyms: ["store_head", "branch_lead", "general_manager"]
+
+  customers:
+    description: "Registered retail shoppers and account profiles"
+    columns:
+      customer_id:
+        description: "Unique numeric identifier for the registered customer"
+        sample_values: [1, 1042, 4999]
+        synonyms: ["user_id", "shopper_id", "buyer_id"]
+      full_name:
+        description: "Customer complete legal or account profile name"
+        sample_values: ["Aarav Sharma", "Pooja Patel", "Rohan Iyer"]
+        synonyms: ["customer_name", "client_name", "name"]
+      email:
+        description: "Electronic mail address of the customer (nullable)"
+        sample_values: ["aarav.sharma.1@gmail.com", "pooja.patel.2@yahoo.co.in", null]
+        synonyms: ["email_address", "contact_email", "mail"]
+      phone:
+        description: "Mobile contact phone number (nullable)"
+        sample_values: ["+91 98451 23456", "+91 87654 98765", null]
+        synonyms: ["mobile", "phone_number", "contact_number"]
+      city:
+        description: "Primary residential city of the customer"
+        sample_values: ["Hyderabad", "Bengaluru", "Chennai"]
+        synonyms: ["residence_city", "hometown", "customer_city"]
+      signup_date:
+        description: "Date when the customer profile was created"
+        sample_values: ["2022-04-10", "2023-08-19", "2024-02-05"]
+        synonyms: ["registration_date", "onboarding_date", "join_date"]
+      segment:
+        description: "Customer loyalty tier (regular, premium, new)"
+        sample_values: ["regular", "premium", "new"]
+        synonyms: ["tier", "loyalty_group", "customer_class"]
+
+  categories:
+    description: "Hierarchical product taxonomy and departments"
+    columns:
+      category_id:
+        description: "Unique numeric identifier for the merchandise category"
+        sample_values: [1, 5, 8]
+        synonyms: ["dept_id", "department_id", "classification_id"]
+      name:
+        description: "Descriptive label of the merchandise department or subcategory"
+        sample_values: ["Groceries & Staples", "Fresh Produce", "Electronics"]
+        synonyms: ["department_name", "category_name", "section"]
+      parent_category_id:
+        description: "Reference to higher-level parent category for subcategories"
+        sample_values: [null, 1, 1]
+        synonyms: ["parent_dept", "master_category_id", "super_category"]
+
+  products:
+    description: "Master inventory catalog of sellable retail goods"
+    columns:
+      product_id:
+        description: "Unique numeric identifier for the catalog product item"
+        sample_values: [1, 142, 280]
+        synonyms: ["item_id", "merchandise_id", "article_id"]
+      sku:
+        description: "Stock keeping unit code uniquely identifying the product"
+        sample_values: ["CM-01-0001", "CM-08-0280", "ELEC-DEF-0280"]
+        synonyms: ["barcode", "product_code", "item_sku"]
+      name:
+        description: "Commercial title and packaging name of the product"
+        sample_values: ["Aashirvaad Whole Wheat Atta 10kg", "Amul Pure Cow Ghee 500ml", "SoundWave Pulse Wireless Earbuds (Gen 1)"]
+        synonyms: ["product_name", "item_name", "title"]
+      category_id:
+        description: "Foreign key reference to categories table"
+        sample_values: [1, 4, 8]
+        synonyms: ["category", "dept_id", "product_category"]
+      brand:
+        description: "Manufacturer or label brand name"
+        sample_values: ["Aashirvaad", "Amul", "SoundWave"]
+        synonyms: ["manufacturer", "label", "maker"]
+      unit_price:
+        description: "Standard retail catalog selling price in INR"
+        sample_values: [450.00, 1999.00, 3499.00]
+        synonyms: ["mrp", "retail_price", "list_price"]
+      cost_price:
+        description: "Wholesale acquisition or production cost in INR"
+        sample_values: [380.00, 1100.00, 2600.00]
+        synonyms: ["wholesale_price", "cogs", "acquisition_cost"]
+      is_active:
+        description: "Flag indicating whether product is active for sale"
+        sample_values: [true, true, false]
+        synonyms: ["active_status", "in_catalog", "available"]
+
+  orders:
+    description: "Customer purchasing transactions across all channels"
+    columns:
+      order_id:
+        description: "Unique numeric identifier for the customer purchase order"
+        sample_values: [1, 10245, 39988]
+        synonyms: ["transaction_id", "receipt_id", "order_number"]
+      customer_id:
+        description: "Foreign key reference to customers table"
+        sample_values: [12, 540, 4890]
+        synonyms: ["shopper_id", "client_id", "user_id"]
+      branch_id:
+        description: "Foreign key reference to branches table"
+        sample_values: [1, 5, 12]
+        synonyms: ["store_id", "outlet_id", "fulfilling_branch"]
+      order_ts:
+        description: "Timestamp with timezone when order was placed"
+        sample_values: ["2024-01-01 14:35:44+00", "2024-08-15 18:20:10+00", "2025-06-25 11:15:30+00"]
+        synonyms: ["order_time", "purchase_timestamp", "order_date"]
+      status:
+        description: "Fulfillment status (placed, shipped, delivered, cancelled)"
+        sample_values: ["delivered", "shipped", "cancelled"]
+        synonyms: ["order_state", "fulfillment_status", "delivery_state"]
+      channel:
+        description: "Ordering sales channel (store, app, web)"
+        sample_values: ["store", "app", "web"]
+        synonyms: ["platform", "source", "purchase_channel"]
+      discount_amt:
+        description: "Promotional discount deducted from the order total"
+        sample_values: [0.00, 50.00, 150.00]
+        synonyms: ["coupon_amount", "promo_discount", "markdown"]
+
+  order_items:
+    description: "Individual product line items within a customer order"
+    columns:
+      item_id:
+        description: "Unique numeric identifier for the order line item"
+        sample_values: [1, 45000, 89855]
+        synonyms: ["line_item_id", "order_detail_id", "line_id"]
+      order_id:
+        description: "Foreign key reference to orders table"
+        sample_values: [1, 10245, 39988]
+        synonyms: ["parent_order", "order_ref", "transaction_id"]
+      product_id:
+        description: "Foreign key reference to products table"
+        sample_values: [5, 142, 280]
+        synonyms: ["sku_id", "item_ref", "product_code"]
+      qty:
+        description: "Quantity of units ordered for this product line"
+        sample_values: [1, 2, 5]
+        synonyms: ["quantity", "unit_count", "item_count"]
+      unit_price_at_sale:
+        description: "Actual transacted unit price at time of sale in INR"
+        sample_values: [450.00, 1799.00, 1999.00]
+        synonyms: ["sale_price", "transacted_price", "historical_price"]
+
+  payments:
+    description: "Monetary transactions and settlements for orders"
+    columns:
+      payment_id:
+        description: "Unique numeric identifier for the payment transaction record"
+        sample_values: [1, 18500, 38723]
+        synonyms: ["txn_id", "transaction_ref", "settlement_id"]
+      order_id:
+        description: "Foreign key reference to orders table"
+        sample_values: [1, 10245, 39988]
+        synonyms: ["order_ref", "order_num", "target_order"]
+      method:
+        description: "Payment method used (UPI, Credit Card, Debit Card, Net Banking, Cash)"
+        sample_values: ["UPI", "Credit Card", "Cash"]
+        synonyms: ["payment_type", "tender", "payment_mode"]
+      amt:
+        description: "Monetary amount paid in INR"
+        sample_values: [450.00, 1949.00, 5420.50]
+        synonyms: ["payment_amount", "total_paid", "charge_amount"]
+      paid_ts:
+        description: "Timestamp with timezone when payment occurred"
+        sample_values: ["2024-01-01 14:40:12+00", "2024-08-15 18:25:40+00", "2025-06-25 11:20:00+00"]
+        synonyms: ["payment_time", "settlement_ts", "transaction_time"]
+      status:
+        description: "Payment state (paid, failed, refunded)"
+        sample_values: ["paid", "failed", "refunded"]
+        synonyms: ["payment_state", "settlement_status", "auth_status"]
+
+  returns:
+    description: "Merchandise return requests and refunded amounts"
+    columns:
+      return_id:
+        description: "Unique numeric identifier for the product return record"
+        sample_values: [1, 2010, 4057]
+        synonyms: ["refund_id", "rma_id", "return_ticket"]
+      order_id:
+        description: "Foreign key reference to orders table"
+        sample_values: [14, 15000, 39800]
+        synonyms: ["order_ref", "original_order", "parent_order"]
+      item_id:
+        description: "Foreign key reference to order_items table"
+        sample_values: [32, 33500, 89100]
+        synonyms: ["order_item_ref", "returned_item_id", "line_item"]
+      reason:
+        description: "Customer stated reason for returning product"
+        sample_values: ["defective", "wrong_size", "unwanted"]
+        synonyms: ["return_cause", "return_motive", "complaint_reason"]
+      returned_on:
+        description: "Date when return was processed"
+        sample_values: ["2024-01-10", "2024-08-20", "2025-06-28"]
+        synonyms: ["return_date", "refund_date", "intake_date"]
+      refund_amt:
+        description: "Monetary refund amount reimbursed to customer in INR"
+        sample_values: [450.00, 1999.00, 2499.00]
+        synonyms: ["refund_value", "reimbursed_amount", "credit_amount"]

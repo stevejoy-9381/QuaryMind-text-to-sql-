@@ -1,0 +1,82 @@
+# Semantic Layer Metrics Definition
+# Locked to exactly the 6 business metrics specified for QueryMind
+
+metrics:
+  - name: "revenue"
+    description: "Sum of paid payment amounts excluding refunded"
+    sql_expression: "COALESCE(SUM(p.amt), 0.00)"
+    required_joins:
+      - "JOIN payments p ON o.order_id = p.order_id"
+    default_filters:
+      - "p.status = 'paid'"
+    synonyms:
+      - "gross revenue"
+      - "sales"
+      - "total revenue"
+      - "turnover"
+      - "collected revenue"
+
+  - name: "net_revenue"
+    description: "Revenue minus returns.refund_amt"
+    sql_expression: "COALESCE(SUM(p.amt), 0.00) - COALESCE(SUM(r.refund_amt), 0.00)"
+    required_joins:
+      - "JOIN payments p ON o.order_id = p.order_id"
+      - "LEFT JOIN returns r ON o.order_id = r.order_id"
+    default_filters:
+      - "p.status = 'paid'"
+    synonyms:
+      - "actual revenue"
+      - "retained sales"
+      - "revenue after returns"
+      - "realized revenue"
+
+  - name: "aov"
+    description: "Revenue divided by count of distinct delivered orders"
+    sql_expression: "COALESCE(SUM(p.amt), 0.00) / NULLIF(COUNT(DISTINCT o.order_id), 0)"
+    required_joins:
+      - "JOIN payments p ON o.order_id = p.order_id"
+    default_filters:
+      - "p.status = 'paid'"
+      - "o.status = 'delivered'"
+    synonyms:
+      - "average order value"
+      - "avg basket size"
+      - "mean order value"
+      - "average ticket size"
+
+  - name: "return_rate"
+    description: "Returned items divided by delivered items"
+    sql_expression: "COUNT(DISTINCT r.item_id)::numeric / NULLIF(COUNT(DISTINCT oi.item_id), 0)"
+    required_joins:
+      - "JOIN order_items oi ON o.order_id = oi.order_id"
+      - "LEFT JOIN returns r ON oi.item_id = r.item_id"
+    default_filters:
+      - "o.status = 'delivered'"
+    synonyms:
+      - "product return rate"
+      - "refund rate"
+      - "item return percentage"
+
+  - name: "cancellation_rate"
+    description: "Cancelled orders divided by all orders"
+    sql_expression: "COUNT(DISTINCT CASE WHEN o.status = 'cancelled' THEN o.order_id END)::numeric / NULLIF(COUNT(DISTINCT o.order_id), 0)"
+    required_joins: []
+    default_filters: []
+    synonyms:
+      - "order drop rate"
+      - "cancel rate"
+      - "cancellation percentage"
+
+  - name: "active_customer"
+    description: "Customer with at least one non-cancelled order in the last 90 days"
+    sql_expression: "COUNT(DISTINCT c.customer_id)"
+    required_joins:
+      - "JOIN orders o ON c.customer_id = o.customer_id"
+    default_filters:
+      - "o.status != 'cancelled'"
+      - "o.order_ts >= NOW() - INTERVAL '90 days'"
+    synonyms:
+      - "active buyers"
+      - "recent customers"
+      - "engaged shoppers"
+      - "active user count"
