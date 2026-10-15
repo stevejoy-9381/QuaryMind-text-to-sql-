@@ -4,11 +4,15 @@ Given a user question, retrieves only the relevant tables, columns, semantic met
 and join paths without exposing the entire database schema to the LLM.
 """
 
+import os
+os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("USE_TORCH", "1")
+
 from collections import deque
 from dataclasses import dataclass, field
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 from typing import Any, Optional

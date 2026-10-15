@@ -2,6 +2,8 @@
 
 Transitions through an explicit sequence of states:
 ROUTE -> CLARIFY (optional) -> RETRIEVE -> GENERATE -> VALIDATE -> EXECUTE -> REPAIR (max 3) -> EXPLAIN -> DONE / FAILED.
+For MULTI_STEP / why-questions:
+ROUTE -> PLAN -> [SUB_QUERY: GENERATE -> VALIDATE -> EXECUTE -> REPAIR]* (max 5) -> SYNTHESIZE -> DONE / FAILED.
 
 No LangChain or LangGraph dependencies. Every transition emits structured AgentEvents.
 """
@@ -9,8 +11,7 @@ No LangChain or LangGraph dependencies. Every transition emits structured AgentE
 from dataclasses import dataclass, field
 import json
 import time
-from typing import Any, Generator, Optional
-
+from typing import Any, Generator, Optional, Union
 import uuid
 
 from app.agent.clarifier import (
@@ -21,10 +22,12 @@ from app.agent.clarifier import (
     get_paused_run,
 )
 from app.agent.generator import GeneratedSQL, GenerationFormatError, generate_sql
-from app.agent.llm import LLMProvider, GroqProvider
+from app.agent.llm import LLMProvider, LLMResult, GroqProvider
+from app.agent.planner import SubQuestion, plan
 from app.agent.prompts import CLARIFIER, EXPLAINER, ROUTER, SQL_REPAIR
 from app.agent.retriever import RetrievedContext, retrieve
 from app.agent.router import RouteDecision, classify, OUT_OF_SCOPE_REFUSAL
+from app.agent.synthesizer import synthesize
 from app.db.executor import ExecutionError, ExecutionResult, execute_sql
 from app.security.input_guard import guard_input
 from app.security.validator import validate
@@ -64,10 +67,41 @@ class RunCounters:
         }
 
 
+class TrackingProvider(LLMProvider):
+    """Wrapper around LLMProvider to enforce max LLM call hard limits and track token metrics."""
+
+    def __init__(self, inner: LLMProvider, counters: RunCounters, max_calls: int = 12):
+        self.inner = inner
+        self.counters = counters
+        self.max_calls = max_calls
+
+    def complete(
+        self,
+        system: str,
+        user: str,
+        temperature: float = 0.0,
+        max_tokens: int = 4096,
+    ) -> LLMResult:
+        if self.counters.llm_calls >= self.max_calls:
+            return LLMResult(
+                text="",
+                input_tokens=0,
+                output_tokens=0,
+                latency_ms=0.0,
+                model="hard_limit_reached",
+            )
+        self.counters.llm_calls += 1
+        res = self.inner.complete(system=system, user=user, temperature=temperature, max_tokens=max_tokens)
+        self.counters.tokens += res.input_tokens + res.output_tokens
+        return res
+
+
 class AgentRun:
     """Explicit state machine orchestrating SQL generation, validation, execution, and repair."""
 
     MAX_REPAIRS = 3
+    MAX_SUB_QUESTIONS = 5
+    MAX_RUN_LLM_CALLS = 12
 
     def __init__(
         self,
@@ -91,14 +125,17 @@ class AgentRun:
         self.run_id: str = run_id or str(uuid.uuid4())[:8]
         self.question = question
         self.history = history or []
-        self.provider = provider or GroqProvider()
+        self.counters = RunCounters()
+
+        inner_provider = provider or GroqProvider()
+        # Wrap provider in tracking provider so every call is recorded and hard-limited to 12
+        self.provider = TrackingProvider(inner=inner_provider, counters=self.counters, max_calls=self.MAX_RUN_LLM_CALLS)
         self.retriever_top_k = retriever_top_k
 
         self.state: str = "ROUTE"
         self.has_clarified: bool = False
         self.chosen_option: Optional[str] = None
         self.steps_history: list[dict[str, Any]] = []
-        self.counters = RunCounters()
 
         self.retrieved_context: Optional[RetrievedContext] = retrieved_context
         self.current_sql: Optional[str] = None
@@ -108,14 +145,19 @@ class AgentRun:
 
     def _call_llm(self, system: str, prompt: str, temperature: float = 0.0) -> str:
         """Helper to invoke LLM provider and track token and call counters."""
-        self.counters.llm_calls += 1
         result = self.provider.complete(system=system, user=prompt, temperature=temperature)
-        self.counters.tokens += result.input_tokens + result.output_tokens
         return result.text
 
-    def _repair_sql(self, failed_sql: str, error_code: str, error_message: str) -> str:
+    def _repair_sql(
+        self,
+        failed_sql: str,
+        error_code: str,
+        error_message: str,
+        context: Optional[RetrievedContext] = None,
+    ) -> str:
         """Invoke SQL_REPAIR prompt template to fix invalid or failing SQL."""
-        context_str = self.retrieved_context.format_for_prompt() if self.retrieved_context else ""
+        ctx = context or self.retrieved_context
+        context_str = ctx.format_for_prompt() if ctx else ""
         prompt = SQL_REPAIR.format(
             failed_sql=failed_sql,
             error_message=f"[{error_code}] {error_message}",
@@ -185,6 +227,267 @@ class AgentRun:
         )
 
         return self._call_llm(system=system_instruction, prompt=prompt, temperature=0.0)
+
+    def _run_query_pipeline(
+        self,
+        query_text: str,
+        context: Optional[RetrievedContext] = None,
+        is_sub_query: bool = False,
+        sub_id: Optional[str] = None,
+    ) -> Generator[AgentEvent, None, tuple[Optional[str], Optional[Union[ExecutionResult, ExecutionError]]]]:
+        """Shared generate -> validate -> execute -> repair (max 3) pipeline."""
+        tag = f" [{sub_id}]" if sub_id else ""
+        current_sql: Optional[str] = None
+        best_sql: Optional[str] = None
+
+        # --- GENERATE ---
+        if not is_sub_query:
+            self.state = "GENERATE"
+        yield AgentEvent("step", {"step": "GENERATE", "message": f"Generating PostgreSQL query{tag}", "sub_id": sub_id})
+
+        if self.counters.llm_calls >= self.MAX_RUN_LLM_CALLS:
+            yield AgentEvent("step", {
+                "step": "LIMIT",
+                "message": f"LLM call limit ({self.MAX_RUN_LLM_CALLS}) reached; skipping generation{tag}",
+                "sub_id": sub_id,
+            })
+            return (None, None)
+
+        try:
+            generated = generate_sql(
+                question=query_text,
+                context=context,
+                history=self.history,
+                provider=self.provider,
+            )
+            current_sql = generated.sql
+            best_sql = generated.sql
+            payload = {
+                "sql": generated.sql,
+                "reasoning": generated.reasoning,
+                "assumptions": generated.assumptions,
+            }
+            if sub_id:
+                payload["sub_id"] = sub_id
+            yield AgentEvent("sql", payload)
+        except GenerationFormatError as gen_err:
+            current_sql = ""
+            self.last_error_message = f"Generation JSON format error: {str(gen_err)}"
+
+        # --- VALIDATE / EXECUTE / REPAIR LOOP ---
+        repairs_for_query = 0
+        while True:
+            # 1. VALIDATE
+            if not is_sub_query:
+                self.state = "VALIDATE"
+            yield AgentEvent("step", {"step": "VALIDATE", "message": f"Validating SQL against security rules{tag}", "sub_id": sub_id})
+
+            val_res = validate(
+                current_sql or "",
+                allowed_tables=context.tables if context else None,
+                allowed_columns=context.columns if context else None,
+            )
+
+            if not val_res.ok:
+                error_msg = "; ".join(val_res.reasons)
+                self.last_error_message = error_msg
+                yield AgentEvent("step", {"step": "VALIDATE", "message": f"Validation rejected{tag}: {error_msg}", "sub_id": sub_id})
+
+                if repairs_for_query < self.MAX_REPAIRS and self.counters.llm_calls < self.MAX_RUN_LLM_CALLS:
+                    repairs_for_query += 1
+                    self.counters.repairs += 1
+                    if not is_sub_query:
+                        self.state = "REPAIR"
+                    retry_label = "once" if repairs_for_query == 1 else f"{repairs_for_query} times"
+                    yield AgentEvent("step", {
+                        "step": "REPAIR",
+                        "message": f"Retried {retry_label}{tag}: fixing validation error ({error_msg})",
+                        "sub_id": sub_id,
+                    })
+
+                    repaired_sql = self._repair_sql(
+                        failed_sql=current_sql or "",
+                        error_code="VALIDATION_REJECTION",
+                        error_message=error_msg,
+                        context=context,
+                    )
+                    current_sql = repaired_sql
+                    yield AgentEvent("sql", {"sql": current_sql, "repair_attempt": repairs_for_query, "sub_id": sub_id})
+                    continue
+                else:
+                    if not is_sub_query:
+                        self.state = "FAILED"
+                    yield AgentEvent("error", {
+                        "message": f"Query failed validation after {repairs_for_query} repairs{tag}: {error_msg}",
+                        "best_sql": best_sql or current_sql,
+                        "sub_id": sub_id,
+                    })
+                    return (best_sql or current_sql, None)
+
+            # Validated query successfully
+            current_sql = val_res.rewritten_sql
+            best_sql = current_sql
+            yield AgentEvent("step", {"step": "VALIDATE", "message": f"SQL passed validation{tag}", "sub_id": sub_id})
+
+            # 2. EXECUTE
+            if not is_sub_query:
+                self.state = "EXECUTE"
+            yield AgentEvent("step", {"step": "EXECUTE", "message": f"Executing query in read-only transaction{tag}", "sub_id": sub_id})
+
+            exec_res = execute_sql(current_sql or "")
+
+            if isinstance(exec_res, ExecutionError):
+                error_msg = f"[{exec_res.code}] {exec_res.message}"
+                self.last_error_message = error_msg
+                yield AgentEvent("step", {"step": "EXECUTE", "message": f"Execution error{tag}: {error_msg}", "sub_id": sub_id})
+
+                if repairs_for_query < self.MAX_REPAIRS and self.counters.llm_calls < self.MAX_RUN_LLM_CALLS:
+                    repairs_for_query += 1
+                    self.counters.repairs += 1
+                    if not is_sub_query:
+                        self.state = "REPAIR"
+                    retry_label = "once" if repairs_for_query == 1 else f"{repairs_for_query} times"
+                    yield AgentEvent("step", {
+                        "step": "REPAIR",
+                        "message": f"Retried {retry_label}{tag}: fixed {exec_res.code} ({exec_res.message})",
+                        "sub_id": sub_id,
+                    })
+
+                    repaired_sql = self._repair_sql(
+                        failed_sql=current_sql or "",
+                        error_code=exec_res.code,
+                        error_message=exec_res.message,
+                        context=context,
+                    )
+                    current_sql = repaired_sql
+                    yield AgentEvent("sql", {"sql": current_sql, "repair_attempt": repairs_for_query, "sub_id": sub_id})
+                    continue
+                else:
+                    if not is_sub_query:
+                        self.state = "FAILED"
+                    yield AgentEvent("error", {
+                        "message": f"Query execution failed after {repairs_for_query} repairs{tag}: {error_msg}",
+                        "best_sql": best_sql or current_sql,
+                        "sub_id": sub_id,
+                    })
+                    return (best_sql or current_sql, exec_res)
+
+            # Execution succeeded
+            yield AgentEvent("step", {
+                "step": "EXECUTE",
+                "message": f"Execution succeeded{tag}: {exec_res.row_count} rows in {exec_res.duration_ms}ms",
+                "sub_id": sub_id,
+            })
+            yield AgentEvent("rows", {
+                "columns": exec_res.columns,
+                "rows": exec_res.rows,
+                "row_count": exec_res.row_count,
+                "truncated": exec_res.truncated,
+                "duration_ms": exec_res.duration_ms,
+                "sub_id": sub_id,
+            })
+
+            return (current_sql, exec_res)
+
+    def _run_multi_step(self, start_time: float) -> Generator[AgentEvent, None, None]:
+        """Execute multi-query diagnostic planning, execution, and synthesis pipeline."""
+        self.state = "PLAN"
+        yield AgentEvent("step", {"step": "PLAN", "message": "Planning multi-query diagnostic breakdown"})
+
+        # Retrieve context for planning if needed
+        if self.retrieved_context is None:
+            self.retrieved_context = retrieve(self.question, top_k_columns=self.retriever_top_k)
+
+        sub_questions: list[SubQuestion] = plan(
+            question=self.question,
+            context=self.retrieved_context,
+            provider=self.provider,
+            call_llm=self._call_llm if self.counters.llm_calls < self.MAX_RUN_LLM_CALLS else None,
+        )
+
+        # Enforce hard limit: max 5 sub-questions
+        sub_questions = sub_questions[: self.MAX_SUB_QUESTIONS]
+
+        yield AgentEvent("step", {
+            "step": "PLAN",
+            "message": f"Formulated {len(sub_questions)} investigative sub-questions for diagnostic breakdown",
+            "sub_questions": [sq.to_dict() for sq in sub_questions],
+        })
+
+        sub_results: list[dict[str, Any]] = []
+
+        for sub_q in sub_questions:
+            # Enforce hard limit: max 12 LLM calls per run
+            if self.counters.llm_calls >= self.MAX_RUN_LLM_CALLS:
+                yield AgentEvent("step", {
+                    "step": "LIMIT",
+                    "message": f"Reached hard limit of {self.MAX_RUN_LLM_CALLS} LLM calls. Stopping and reporting partial findings.",
+                })
+                break
+
+            # Emit step event per sub-question
+            yield AgentEvent("step", {
+                "step": "SUB_QUESTION",
+                "sub_id": sub_q.id,
+                "message": f"Investigating [{sub_q.id}]: {sub_q.text} (Purpose: {sub_q.purpose})",
+            })
+
+            # Retrieve context specific to sub-question
+            sub_context = retrieve(sub_q.text, top_k_columns=self.retriever_top_k)
+
+            # Run through same generate, validate, execute, repair pipeline
+            sub_sql, sub_exec = yield from self._run_query_pipeline(
+                query_text=sub_q.text,
+                context=sub_context,
+                is_sub_query=True,
+                sub_id=sub_q.id,
+            )
+
+            result_entry = {
+                "id": sub_q.id,
+                "text": sub_q.text,
+                "purpose": sub_q.purpose,
+                "sql": sub_sql or "",
+                "row_count": sub_exec.row_count if isinstance(sub_exec, ExecutionResult) else 0,
+                "columns": sub_exec.columns if isinstance(sub_exec, ExecutionResult) else [],
+                "rows": sub_exec.rows if isinstance(sub_exec, ExecutionResult) else [],
+                "error": sub_exec.message if isinstance(sub_exec, ExecutionError) else None,
+            }
+            sub_results.append(result_entry)
+
+            # Step event acknowledging completion of this sub-question
+            yield AgentEvent("step", {
+                "step": "SUB_QUESTION_COMPLETE",
+                "sub_id": sub_q.id,
+                "message": f"Completed [{sub_q.id}]: {result_entry['row_count']} rows returned",
+                "sql": sub_sql,
+            })
+
+        # Synthesize collected findings
+        self.state = "EXPLAIN"
+        yield AgentEvent("step", {"step": "SYNTHESIZE", "message": "Synthesizing cross-query diagnostic findings"})
+
+        can_call_llm = self.counters.llm_calls < self.MAX_RUN_LLM_CALLS
+        findings_summary = synthesize(
+            question=self.question,
+            sub_results=sub_results,
+            provider=self.provider if can_call_llm else None,
+            call_llm=self._call_llm if can_call_llm else None,
+        )
+
+        yield AgentEvent("explanation", {
+            "explanation": findings_summary,
+            "sub_results_count": len(sub_results),
+            "sub_questions": [sq.to_dict() for sq in sub_questions],
+        })
+
+        self.state = "DONE"
+        self.counters.total_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+        yield AgentEvent("done", {
+            "status": "DONE",
+            "counters": self.counters.to_dict(),
+            "sub_results_count": len(sub_results),
+        })
 
     def run(self) -> Generator[AgentEvent, None, None]:
         """Execute state machine transitions yielding AgentEvents until DONE or FAILED."""
@@ -279,10 +582,17 @@ class AgentRun:
             })
             return
 
+        # ======================================================================
+        # 2b. MULTI_STEP / WHY-ANALYSIS
+        # ======================================================================
+        if route_decision.kind == "MULTI_STEP":
+            yield from self._run_multi_step(start_time=start_time)
+            return
+
         yield from self._run_downstream(start_time=start_time)
 
     def _run_downstream(self, start_time: Optional[float] = None) -> Generator[AgentEvent, None, None]:
-        """Execute states 3-9: RETRIEVE -> GENERATE -> VALIDATE -> EXECUTE -> REPAIR -> EXPLAIN -> DONE / FAILED."""
+        """Execute states 3-9 for single query: RETRIEVE -> GENERATE -> VALIDATE -> EXECUTE -> REPAIR -> EXPLAIN -> DONE."""
         if start_time is None:
             start_time = time.perf_counter()
 
@@ -297,130 +607,18 @@ class AgentRun:
         tables_list = ", ".join(self.retrieved_context.tables)
         yield AgentEvent("step", {"step": "RETRIEVE", "message": f"Retrieved tables: {tables_list}"})
 
-        # ======================================================================
-        # 4. STATE: GENERATE
-        # ======================================================================
-        self.state = "GENERATE"
-        yield AgentEvent("step", {"step": "GENERATE", "message": "Generating PostgreSQL query"})
+        # Run generate, validate, execute, repair pipeline
+        final_sql, exec_res = yield from self._run_query_pipeline(
+            query_text=self.question,
+            context=self.retrieved_context,
+            is_sub_query=False,
+        )
 
-        try:
-            generated = generate_sql(
-                question=self.question,
-                context=self.retrieved_context,
-                history=self.history,
-                provider=self.provider,
-            )
-            self.current_sql = generated.sql
-            self.best_sql = generated.sql
-            yield AgentEvent("sql", {
-                "sql": generated.sql,
-                "reasoning": generated.reasoning,
-                "assumptions": generated.assumptions,
-            })
-        except GenerationFormatError as gen_err:
-            # If generation output failed formatting, set empty to trigger validation rejection and repair
-            self.current_sql = ""
-            self.last_error_message = f"Generation JSON format error: {str(gen_err)}"
+        self.current_sql = final_sql
+        self.best_sql = final_sql
+        self.execution_result = exec_res if isinstance(exec_res, ExecutionResult) else None
 
-        # ======================================================================
-        # 5. VALIDATE / 6. EXECUTE / 7. REPAIR LOOP
-        # ======================================================================
-        while True:
-            # --- 5. STATE: VALIDATE ---
-            self.state = "VALIDATE"
-            yield AgentEvent("step", {"step": "VALIDATE", "message": "Validating SQL against security rules"})
-
-            val_res = validate(
-                self.current_sql or "",
-                allowed_tables=self.retrieved_context.tables if self.retrieved_context else None,
-                allowed_columns=self.retrieved_context.columns if self.retrieved_context else None,
-            )
-
-            if not val_res.ok:
-                error_msg = "; ".join(val_res.reasons)
-                self.last_error_message = error_msg
-                yield AgentEvent("step", {"step": "VALIDATE", "message": f"Validation rejected: {error_msg}"})
-
-                if self.counters.repairs < self.MAX_REPAIRS:
-                    self.counters.repairs += 1
-                    self.state = "REPAIR"
-                    retry_label = "once" if self.counters.repairs == 1 else f"{self.counters.repairs} times"
-                    yield AgentEvent("step", {
-                        "step": "REPAIR",
-                        "message": f"Retried {retry_label}: fixing validation error ({error_msg})",
-                    })
-
-                    repaired_sql = self._repair_sql(
-                        failed_sql=self.current_sql or "",
-                        error_code="VALIDATION_REJECTION",
-                        error_message=error_msg,
-                    )
-                    self.current_sql = repaired_sql
-                    yield AgentEvent("sql", {"sql": self.current_sql, "repair_attempt": self.counters.repairs})
-                    continue
-                else:
-                    self.state = "FAILED"
-                    yield AgentEvent("error", {
-                        "message": f"Query failed validation after {self.counters.repairs} repairs: {error_msg}",
-                        "best_sql": self.best_sql or self.current_sql,
-                    })
-                    break
-
-            # Validated query successfully
-            self.current_sql = val_res.rewritten_sql
-            self.best_sql = self.current_sql
-            yield AgentEvent("step", {"step": "VALIDATE", "message": "SQL passed validation"})
-
-            # --- 6. STATE: EXECUTE ---
-            self.state = "EXECUTE"
-            yield AgentEvent("step", {"step": "EXECUTE", "message": "Executing query in read-only transaction"})
-
-            exec_res = execute_sql(self.current_sql or "")
-
-            if isinstance(exec_res, ExecutionError):
-                error_msg = f"[{exec_res.code}] {exec_res.message}"
-                self.last_error_message = error_msg
-                yield AgentEvent("step", {"step": "EXECUTE", "message": f"Execution error: {error_msg}"})
-
-                if self.counters.repairs < self.MAX_REPAIRS:
-                    self.counters.repairs += 1
-                    self.state = "REPAIR"
-                    retry_label = "once" if self.counters.repairs == 1 else f"{self.counters.repairs} times"
-                    yield AgentEvent("step", {
-                        "step": "REPAIR",
-                        "message": f"Retried {retry_label}: fixed {exec_res.code} ({exec_res.message})",
-                    })
-
-                    repaired_sql = self._repair_sql(
-                        failed_sql=self.current_sql or "",
-                        error_code=exec_res.code,
-                        error_message=exec_res.message,
-                    )
-                    self.current_sql = repaired_sql
-                    yield AgentEvent("sql", {"sql": self.current_sql, "repair_attempt": self.counters.repairs})
-                    continue
-                else:
-                    self.state = "FAILED"
-                    yield AgentEvent("error", {
-                        "message": f"Query execution failed after {self.counters.repairs} repairs: {error_msg}",
-                        "best_sql": self.best_sql or self.current_sql,
-                    })
-                    break
-
-            # Execution succeeded
-            self.execution_result = exec_res
-            yield AgentEvent("step", {
-                "step": "EXECUTE",
-                "message": f"Execution succeeded: {exec_res.row_count} rows in {exec_res.duration_ms}ms",
-            })
-            yield AgentEvent("rows", {
-                "columns": exec_res.columns,
-                "rows": exec_res.rows,
-                "row_count": exec_res.row_count,
-                "truncated": exec_res.truncated,
-                "duration_ms": exec_res.duration_ms,
-            })
-
+        if isinstance(exec_res, ExecutionResult):
             # Emit chart event if suitable
             if len(exec_res.columns) >= 2 and exec_res.row_count > 0:
                 yield AgentEvent("chart", self._infer_chart(exec_res))
@@ -437,7 +635,8 @@ class AgentRun:
             yield AgentEvent("explanation", {"explanation": explanation_text})
 
             self.state = "DONE"
-            break
+        else:
+            self.state = "FAILED"
 
         # ======================================================================
         # 9. STATE: DONE / FAILED
@@ -530,4 +729,3 @@ def resume_paused_run(
         run.counters.total_ms = state_data["counters"].get("total_ms", 0.0)
 
     yield from run.resume(chosen_option, conn_url=conn_url)
-

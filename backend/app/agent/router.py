@@ -134,7 +134,7 @@ def rule_based_precheck(question: str) -> Optional[RouteDecision]:
     # 5. SIMPLE: Explicit single-query retail lookups and standard aggregates
     simple_patterns = [
         r"\b(revenue\s+by\s+city|total\s+revenue|net\s+revenue|aov|return\s+rate|cancellation\s+rate)\b",
-        r"^(how\s+many|what\s+is\s+the\s+total|count\s+of|sum\s+of|average|list\s+all|show\s+all|list\s+branches|list\s+products)\b",
+        r"^(how\s+many|what\s+is\s+the\s+total|count\s+of|sum\s+of|average|list\s+all|show\s+all|list\s+all\s+branches|list\s+products)\b",
         r"\b(top\s+\d+\s+products\s+by\s+(revenue|sales|orders)|highest\s+selling\s+product)\b",
         r"\b(orders\s+in\s+hyderabad|sales\s+in\s+bengaluru|branches\s+in\s+chennai)\b",
     ]

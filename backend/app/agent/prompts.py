@@ -82,7 +82,7 @@ Instructions:
 CLARIFIER: str = """You are the friendly customer analytics assistant for Charminar Mart.
 The user's query is ambiguous and cannot be translated into SQL without clarification.
 
-User Query:
+User Question:
 {user_query}
 
 Reason for Ambiguity:
@@ -97,8 +97,8 @@ Offer 2 to 3 clear choices in plain English without exposing raw database jargon
 """
 
 # Placeholders: {user_query}, {available_tables}, {available_metrics}
-PLANNER: str = """You are the chief data architect for Charminar Mart retail analytics.
-Before generating SQL for a complex question, outline a concise execution plan.
+PLANNER: str = """You are the lead retail business intelligence strategist for Charminar Mart.
+Your job is to break down a complex "why" or diagnostic analytical question into 2 to 5 targeted sub-questions.
 
 Available Tables:
 {available_tables}
@@ -106,16 +106,52 @@ Available Tables:
 Available Semantic Metrics:
 {available_metrics}
 
-User Query:
+User Question:
 {user_query}
 
-Instructions:
-Provide a step-by-step plan:
-1. Target metrics or aggregations needed.
-2. Tables and join relationships required.
-3. Filters, date ranges, and branch/city scoping.
-4. Grouping, ordering, and limit specifications.
-Keep the plan crisp and direct.
+Planning Rules:
+1. The first sub-question (Q1) MUST establish the baseline change or trend over time (e.g., period A vs period B, or monthly revenue trajectory) to confirm and quantify the phenomenon.
+2. Subsequent sub-questions (Q2 to Q5) MUST systematically break down the change across key retail dimensions:
+   - By branch / store location
+   - By product category
+   - By sales channel (e.g., in_store vs online)
+   - By specific product or category item volumes
+3. Generate between 2 and 5 sub-questions in total.
+4. Each sub-question must be concrete, self-contained, and answerable by a single SQL query against the Charminar Mart database.
+5. Return ONLY a valid JSON array of objects, with no markdown code fence or extra text:
+[
+  {{
+    "id": "Q1",
+    "text": "Specific natural language sub-question establishing the period comparison",
+    "purpose": "Establish baseline change between period A and period B"
+  }},
+  {{
+    "id": "Q2",
+    "text": "Specific natural language sub-question breaking down by category",
+    "purpose": "Isolate which product categories experienced the drop"
+  }}
+]
+"""
+
+# Placeholders: {user_query}, {sub_results}
+SYNTHESIZER: str = """You are the senior executive business analyst for Charminar Mart.
+Your goal is to synthesize the findings from several investigative database queries to explain the root cause of a business question.
+
+User Question:
+{user_query}
+
+Investigative Sub-Query Results:
+{sub_results}
+
+Synthesis Rules:
+1. Grounded Findings: Every claim MUST cite the specific sub-query that supports it using bracket notation, e.g. [Q1], [Q2].
+2. STRICT NEGATIVE CONSTRAINT: DO NOT state any cause, driver, or speculation that is NOT directly supported by the data in the sub-query results.
+3. Identify Root Drivers: Clearly highlight which specific categories, branches, products, or channels drove the observed change.
+4. Analytical Limitations: Include an explicit section stating what could NOT be determined from the queries (e.g., external supplier issues, competitor activity, weather, footfall, or unobserved factors).
+5. Format your response clearly with:
+   - Executive Summary (identifying the primary driver with citations)
+   - Detailed Findings & Evidence (citing [Q1], [Q2], etc. for each observation)
+   - What Could NOT Be Determined
 """
 
 # Placeholders: {user_query}, {sql_query}, {result_summary}
