@@ -11,6 +11,15 @@ import json
 import time
 from typing import Any, Generator, Optional
 
+import uuid
+
+from app.agent.clarifier import (
+    Clarification,
+    build_clarification,
+    save_paused_run,
+    delete_paused_run,
+    get_paused_run,
+)
 from app.agent.generator import GeneratedSQL, GenerationFormatError, generate_sql
 from app.agent.llm import LLMProvider, GroqProvider
 from app.agent.prompts import CLARIFIER, EXPLAINER, ROUTER, SQL_REPAIR
@@ -67,6 +76,7 @@ class AgentRun:
         provider: Optional[LLMProvider] = None,
         retriever_top_k: int = 12,
         retrieved_context: Optional[RetrievedContext] = None,
+        run_id: Optional[str] = None,
     ) -> None:
         """Initialize an AgentRun instance.
         
@@ -76,13 +86,17 @@ class AgentRun:
             provider: LLMProvider instance (defaults to GroqProvider).
             retriever_top_k: Number of semantic columns to retrieve.
             retrieved_context: Optional pre-seeded schema context (bypasses neural retrieval when supplied).
+            run_id: Optional unique execution identifier.
         """
+        self.run_id: str = run_id or str(uuid.uuid4())[:8]
         self.question = question
         self.history = history or []
         self.provider = provider or GroqProvider()
         self.retriever_top_k = retriever_top_k
 
         self.state: str = "ROUTE"
+        self.has_clarified: bool = False
+        self.chosen_option: Optional[str] = None
         self.steps_history: list[dict[str, Any]] = []
         self.counters = RunCounters()
 
@@ -220,25 +234,57 @@ class AgentRun:
         # ======================================================================
         # 2. STATE: CLARIFY (optional)
         # ======================================================================
-        if route_decision.kind == "AMBIGUOUS":
+        if route_decision.kind == "AMBIGUOUS" and not self.has_clarified:
             self.state = "CLARIFY"
+            self.has_clarified = True
             yield AgentEvent("step", {"step": "CLARIFY", "message": "Query requires user clarification"})
 
-            clarify_prompt = CLARIFIER.format(
-                user_query=self.question,
-                ambiguity_reason=route_decision.reason,
-                candidate_interpretations="Order frequency vs Total spending vs Margin",
-            )
-            clarification_text = self._call_llm(
-                system="You are the friendly retail analytics assistant. Formulate a clarifying question.",
-                prompt=clarify_prompt,
+            clarification = build_clarification(
+                question=self.question,
+                context=self.retrieved_context,
+                provider=self.provider,
             )
 
-            yield AgentEvent("clarify", {"question": clarification_text, "original_query": self.question})
-            self.state = "DONE"
-            self.counters.total_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
-            yield AgentEvent("done", {"status": "DONE", "counters": self.counters.to_dict()})
+            # Emit clarify event
+            yield AgentEvent("clarify", {
+                "run_id": self.run_id,
+                "question": clarification.prompt_text,
+                "options": clarification.options,
+                "default_option": clarification.default_option,
+                "original_query": self.question,
+                "metric_keys": clarification.metric_keys,
+            })
+
+            # Store paused run in app database with 10-minute expiry
+            state_data = {
+                "run_id": self.run_id,
+                "question": self.question,
+                "has_clarified": self.has_clarified,
+                "history": self.history,
+                "counters": self.counters.to_dict(),
+                "retriever_top_k": self.retriever_top_k,
+            }
+            save_paused_run(
+                run_id=self.run_id,
+                question=self.question,
+                clarification=clarification,
+                state_data=state_data,
+                ttl_seconds=600,
+            )
+
+            self.state = "PAUSED"
+            yield AgentEvent("step", {
+                "step": "CLARIFY",
+                "message": f"Run paused awaiting user selection: {clarification.prompt_text} (run_id={self.run_id})",
+            })
             return
+
+        yield from self._run_downstream(start_time=start_time)
+
+    def _run_downstream(self, start_time: Optional[float] = None) -> Generator[AgentEvent, None, None]:
+        """Execute states 3-9: RETRIEVE -> GENERATE -> VALIDATE -> EXECUTE -> REPAIR -> EXPLAIN -> DONE / FAILED."""
+        if start_time is None:
+            start_time = time.perf_counter()
 
         # ======================================================================
         # 3. STATE: RETRIEVE
@@ -402,3 +448,86 @@ class AgentRun:
             "counters": self.counters.to_dict(),
             "best_sql": self.best_sql or self.current_sql,
         })
+
+    def resume(
+        self,
+        chosen_option: str,
+        conn_url: Optional[str] = None,
+    ) -> Generator[AgentEvent, None, None]:
+        """Resume a paused agent run with the user's selected clarification option.
+        
+        Args:
+            chosen_option: The option string chosen by the user from the clarification choices.
+            conn_url: Optional app database URL override.
+
+        Yields:
+            AgentEvents continuing from RETRIEVE through to DONE or FAILED.
+        """
+        if self.state != "PAUSED":
+            raise RuntimeError(f"Cannot resume run in state '{self.state}'; expected 'PAUSED'")
+
+        # Clean up paused record from database
+        delete_paused_run(self.run_id, conn_url=conn_url)
+        self.chosen_option = chosen_option
+
+        # Rewrite the query to incorporate the chosen option
+        clean_opt = chosen_option.strip()
+        if clean_opt.lower().startswith("by "):
+            clean_opt = clean_opt[3:]
+
+        if "?" in self.question:
+            base_q = self.question.rstrip("?").strip()
+            self.question = f"{base_q} by {clean_opt}?"
+        else:
+            self.question = f"{self.question} by {clean_opt}"
+
+        yield AgentEvent("step", {
+            "step": "RESUME",
+            "message": f"Resumed run with choice: '{chosen_option}'. Rewritten query: '{self.question}'",
+        })
+
+        yield from self._run_downstream()
+
+
+def resume_paused_run(
+    run_id: str,
+    chosen_option: str,
+    provider: Optional[LLMProvider] = None,
+    retrieved_context: Optional[RetrievedContext] = None,
+    conn_url: Optional[str] = None,
+) -> Generator[AgentEvent, None, None]:
+    """Retrieve and resume a stored paused run from the database by run_id.
+    
+    Args:
+        run_id: Unique execution identifier for the paused run.
+        chosen_option: User's selected clarification option.
+        provider: Optional LLM provider instance.
+        retrieved_context: Optional pre-seeded schema context.
+        conn_url: Optional database connection URL.
+
+    Yields:
+        AgentEvents as the resumed run continues through to completion.
+    """
+    record = get_paused_run(run_id, conn_url=conn_url)
+    if not record:
+        raise ValueError(f"Paused run '{run_id}' has expired or does not exist.")
+
+    state_data = record["state_data"]
+    run = AgentRun(
+        question=state_data["question"],
+        history=state_data.get("history", []),
+        provider=provider,
+        retriever_top_k=state_data.get("retriever_top_k", 12),
+        retrieved_context=retrieved_context,
+        run_id=run_id,
+    )
+    run.has_clarified = state_data.get("has_clarified", True)
+    run.state = "PAUSED"
+    if "counters" in state_data:
+        run.counters.tokens = state_data["counters"].get("tokens", 0)
+        run.counters.llm_calls = state_data["counters"].get("llm_calls", 0)
+        run.counters.repairs = state_data["counters"].get("repairs", 0)
+        run.counters.total_ms = state_data["counters"].get("total_ms", 0.0)
+
+    yield from run.resume(chosen_option, conn_url=conn_url)
+

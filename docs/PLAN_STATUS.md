@@ -14,7 +14,7 @@
 - [x] Prompt 11
 - [x] Prompt 12
 - [x] Prompt 13
-- [ ] Prompt 14
+- [x] Prompt 14
 - [ ] Prompt 15
 - [ ] Prompt 16
 - [ ] Prompt 17
