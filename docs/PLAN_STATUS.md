@@ -3,7 +3,7 @@
 - [ ] Prompt 0
 - [x] Prompt 1
 - [x] Prompt 2
-- [ ] Prompt 3
+- [x] Prompt 3
 - [ ] Prompt 4
 - [ ] Prompt 5
 - [ ] Prompt 6
