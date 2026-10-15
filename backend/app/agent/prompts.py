@@ -164,11 +164,26 @@ User Question:
 Executed SQL Query:
 {sql_query}
 
-Query Results Summary:
+Query Results Summary (max 20 rows + Python-computed aggregates):
 {result_summary}
 
 Instructions:
-1. Directly answer the user's question in the opening sentence.
-2. Highlight significant metrics, anomalies, top/bottom performers, or revenue trends in INR.
-3. Keep the tone concise, factual, and executive-ready without technical database jargon.
+1. Provide a concise 2 to 4 sentence summary.
+2. Quote real, exact numbers from the query results or aggregate summary.
+3. NEVER invent or hallucinate numbers not present in the data.
+4. Mention any relevant assumptions made and whether results were truncated.
+5. Keep the tone executive-ready, factual, and crisp.
+"""
+
+# Placeholders: {sql_query}
+SQL_EXPLAINER: str = """You are a database educator for Charminar Mart business users.
+Explain what this PostgreSQL query does in plain, numbered English steps.
+
+Executed SQL Query:
+{sql_query}
+
+Instructions:
+1. Break down the query into numbered plain-English steps ('1. Take all delivered orders. 2. Join to branches...').
+2. Explain the business purpose of tables, joins, filters, grouping, and ordering.
+3. Keep each step clear, concise, and understandable to non-technical business stakeholders.
 """

@@ -21,6 +21,7 @@ from app.agent.clarifier import (
     delete_paused_run,
     get_paused_run,
 )
+from app.agent.explainer import explain_result, explain_sql
 from app.agent.generator import GeneratedSQL, GenerationFormatError, generate_sql
 from app.agent.llm import LLMProvider, LLMResult, GroqProvider
 from app.agent.planner import SubQuestion, plan
@@ -207,26 +208,15 @@ class AgentRun:
         }
 
     def _explain_results(self, question: str, sql: str, exec_res: ExecutionResult) -> str:
-        """Call EXPLAINER prompt to synthesize executive insights from database rows."""
-        sample_rows_str = str(exec_res.rows[:10])
-        summary = (
-            f"Returned {exec_res.row_count} rows across columns "
-            f"({', '.join(c['name'] for c in exec_res.columns)}). "
-            f"Sample data: {sample_rows_str}"
+        """Call explain_result to synthesize executive insights from database rows."""
+        return explain_result(
+            question=question,
+            sql=sql,
+            result=exec_res,
+            assumptions=[],
+            provider=self.provider,
+            call_llm=self._call_llm,
         )
-
-        prompt = EXPLAINER.format(
-            user_query=question,
-            sql_query=sql,
-            result_summary=summary,
-        )
-
-        system_instruction = (
-            "You are a senior business intelligence analyst for Charminar Mart. "
-            "Explain the database results in clear, professional business English."
-        )
-
-        return self._call_llm(system=system_instruction, prompt=prompt, temperature=0.0)
 
     def _run_query_pipeline(
         self,
