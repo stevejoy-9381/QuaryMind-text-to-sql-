@@ -220,11 +220,17 @@ def validate(
     # Inspect columns if allowed_columns is provided
     if allowed_columns is not None:
         if isinstance(allowed_columns, dict):
-            # Mapping of table -> allowed columns
-            dict_allowed: dict[str, set[str]] = {
-                t.lower().strip('"'): {c.lower().strip('"') for c in cols}
-                for t, cols in allowed_columns.items()
-            }
+            # Mapping of table -> allowed columns (supports list of strings or list of column dicts)
+            dict_allowed: dict[str, set[str]] = {}
+            for t, cols in allowed_columns.items():
+                col_set: set[str] = set()
+                for c in cols:
+                    if isinstance(c, dict) and "name" in c:
+                        col_set.add(str(c["name"]).lower().strip('"'))
+                    else:
+                        col_set.add(str(c).lower().strip('"'))
+                dict_allowed[t.lower().strip('"')] = col_set
+
             # Flattened set for unqualified column lookups
             flat_allowed: set[str] = set()
             for cols in dict_allowed.values():

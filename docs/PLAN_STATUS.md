@@ -12,7 +12,7 @@
 - [x] Prompt 9
 - [x] Prompt 10
 - [x] Prompt 11
-- [ ] Prompt 12
+- [x] Prompt 12
 - [ ] Prompt 13
 - [ ] Prompt 14
 - [ ] Prompt 15
