@@ -60,6 +60,8 @@ export const StepperPills: React.FC<StepperPillsProps> = ({
 
   return (
     <div
+      role="status"
+      aria-live="polite"
       className={`flex flex-wrap items-center gap-1.5 py-1.5 ${className}`}
       aria-label="Agent execution steps"
     >

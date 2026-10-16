@@ -97,7 +97,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
                   <button
                     type="button"
                     onClick={onStop}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-rose/30 text-danger border border-danger/40 hover:bg-rose/50 font-sans text-xs font-semibold transition-all cursor-pointer shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-rose/30 text-danger border border-danger/40 hover:bg-rose/50 font-sans text-xs font-semibold transition-all cursor-pointer shadow-xs focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-danger focus:outline-none"
                     title="Stop streaming response"
                     aria-label="Stop generating"
                   >
@@ -110,7 +110,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
                     type="button"
                     onClick={onSend}
                     disabled={disabled || !value.trim()}
-                    className={`inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-full font-sans text-xs sm:text-sm font-medium transition-all shadow-xs ${
+                    className={`inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-full font-sans text-xs sm:text-sm font-medium transition-all shadow-xs focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-moss-ink focus:outline-none ${
                       !value.trim() || disabled
                         ? 'bg-oat text-moss-soft/60 cursor-not-allowed border border-line'
                         : 'bg-moss-ink text-oat hover:bg-moss-ink/90 cursor-pointer hover:scale-[1.02] active:scale-[0.98]'
@@ -118,7 +118,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(
                     aria-label="Send question"
                   >
                     <span>Send</span>
-                    <svg className="w-3.5 h-3.5 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                     </svg>
                   </button>

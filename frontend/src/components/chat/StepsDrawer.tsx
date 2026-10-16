@@ -80,7 +80,10 @@ export const StepsDrawer: React.FC<StepsDrawerProps> = ({
       </div>
 
       {/* Drawer Content */}
-      <div className="flex-1 overflow-y-auto p-5 text-sm font-sans space-y-4">
+      <div
+        className="flex-1 overflow-y-auto p-5 text-sm font-sans space-y-4"
+        aria-live="polite"
+      >
         {activeTab === 'steps' ? (
           <div className="space-y-3">
             {steps.length === 0 ? (

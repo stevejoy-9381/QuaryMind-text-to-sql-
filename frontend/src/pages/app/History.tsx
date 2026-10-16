@@ -234,6 +234,7 @@ export const History: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search past questions, SQL keywords, or results..."
+            aria-label="Search past queries"
             className="w-full pl-10 pr-8 py-2 bg-transparent text-sm font-sans text-moss-ink placeholder:text-moss-soft/70 focus:outline-none"
           />
           {search && (

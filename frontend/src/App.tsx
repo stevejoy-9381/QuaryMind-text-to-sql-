@@ -18,6 +18,9 @@ import { Evals } from './pages/app/Evals';
 import { Ops } from './pages/app/Ops';
 import { Users } from './pages/app/admin/Users';
 import { DevResults } from './pages/app/DevResults';
+import { Settings } from './pages/app/Settings';
+import { NotFound } from './pages/NotFound';
+import { ErrorBoundary, ToastProvider } from './components/feedback';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -71,65 +74,67 @@ function NotFoundPage(): React.ReactElement {
 /** Root application component wiring the routing structure. */
 export function App(): React.ReactElement {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <Routes>
-              {/* Public Layout Routes */}
-              <Route element={<PublicLayout />}>
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/signup" element={<Signup />} />
-                <Route path="/r/:token" element={<SharedReportPlaceholder />} />
-                <Route path="/styleguide" element={<Styleguide />} />
-              </Route>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <BrowserRouter>
+                <Routes>
+                  {/* Public Layout Routes */}
+                  <Route element={<PublicLayout />}>
+                    <Route path="/" element={<LandingPage />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/signup" element={<Signup />} />
+                    <Route path="/r/:token" element={<SharedReportPlaceholder />} />
+                    <Route path="/styleguide" element={<Styleguide />} />
+                  </Route>
 
-              {/* Authenticated App Layout Routes */}
-              <Route
-                path="/app"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<Chat />} />
-                <Route path="history" element={<History />} />
-                <Route path="saved" element={<Saved />} />
-                <Route path="sources" element={<Sources />} />
-                <Route path="evals" element={<Evals />} />
-                <Route
-                  path="ops"
-                  element={
-                    <ProtectedRoute allowedRoles={['admin']}>
-                      <Ops />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="settings" element={<PagePlaceholder title="Settings" description="Workspace configuration and preferences." />} />
-                <Route path="dev/results" element={<DevResults />} />
+                  {/* Authenticated App Layout Routes */}
+                  <Route
+                    path="/app"
+                    element={
+                      <ProtectedRoute>
+                        <AppLayout />
+                      </ProtectedRoute>
+                    }
+                  >
+                    <Route index element={<Chat />} />
+                    <Route path="history" element={<History />} />
+                    <Route path="saved" element={<Saved />} />
+                    <Route path="sources" element={<Sources />} />
+                    <Route path="evals" element={<Evals />} />
+                    <Route
+                      path="ops"
+                      element={
+                        <ProtectedRoute allowedRoles={['admin']}>
+                          <Ops />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route path="settings" element={<Settings />} />
+                    <Route path="dev/results" element={<DevResults />} />
 
-                {/* Admin Protected Route: Strict admin-only access */}
-                <Route
-                  path="admin/users"
-                  element={
-                    <ProtectedRoute allowedRoles={['admin']}>
-                      <Users />
-                    </ProtectedRoute>
-                  }
-                />
-              </Route>
+                    {/* Admin Protected Route: Strict admin-only access */}
+                    <Route
+                      path="admin/users"
+                      element={
+                        <ProtectedRoute allowedRoles={['admin']}>
+                          <Users />
+                        </ProtectedRoute>
+                      }
+                    />
+                  </Route>
 
-              {/* Catch-All 404 Route */}
-              <Route element={<PublicLayout />}>
-                <Route path="*" element={<NotFoundPage />} />
-              </Route>
-            </Routes>
-          </BrowserRouter>
-        </AuthProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+                  {/* Catch-All 404 Route */}
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </BrowserRouter>
+            </ToastProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

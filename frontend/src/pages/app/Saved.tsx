@@ -177,6 +177,7 @@ export const Saved: React.FC = () => {
                           type="text"
                           value={editLabel}
                           onChange={(e) => setEditLabel(e.target.value)}
+                          aria-label="Rename saved question"
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') handleSaveRename(item.id);
                             if (e.key === 'Escape') setEditingId(null);

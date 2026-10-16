@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -9,7 +9,10 @@ export interface ModalProps {
   footer?: React.ReactNode;
 }
 
-/** Render a dialog overlay adhering to 420ms panel motion and card radius. */
+/**
+ * Render a dialog overlay adhering to 420ms panel motion and card radius.
+ * Features strict accessibility: role="dialog", aria-modal="true", and focus trapping.
+ */
 export function Modal({
   isOpen,
   onClose,
@@ -18,15 +21,68 @@ export function Modal({
   children,
   footer,
 }: ModalProps): React.ReactElement | null {
+  const modalRef = useRef<HTMLDivElement>(null);
+  const previousActiveElementRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
-    // WHY: Dismiss modal when user presses Escape key
+    if (!isOpen) return;
+
+    // Save previous active element to restore focus on close
+    previousActiveElementRef.current = document.activeElement as HTMLElement | null;
+
+    // Focus the first interactive element or modal container
+    const focusTimer = setTimeout(() => {
+      if (modalRef.current) {
+        const focusables = modalRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length > 0) {
+          focusables[0].focus();
+        } else {
+          modalRef.current.focus();
+        }
+      }
+    }, 50);
+
+    // WHY: Focus trap and Escape key listener for accessible modal navigation
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusables = modalRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      // Restore focus to previously active trigger element
+      if (previousActiveElementRef.current) {
+        previousActiveElementRef.current.focus();
+      }
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -42,19 +98,31 @@ export function Modal({
 
       {/* Modal Card */}
       <div
+        ref={modalRef}
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-lg bg-paper border border-line rounded-card p-6 shadow-soft z-10 transition-all duration-panel"
+        aria-labelledby={title ? 'modal-title' : undefined}
+        aria-describedby={description ? 'modal-description' : undefined}
+        tabIndex={-1}
+        className="relative w-full max-w-lg bg-paper border border-line rounded-card p-6 shadow-soft z-10 transition-all duration-panel focus:outline-none focus-visible:ring-2 focus-visible:ring-moss-ink"
       >
         <div className="flex items-start justify-between pb-3 border-b border-line">
           <div>
-            {title && <h2 className="font-heading text-2xl font-normal text-moss-ink">{title}</h2>}
-            {description && <p className="text-sm font-sans text-moss-soft mt-1">{description}</p>}
+            {title && (
+              <h2 id="modal-title" className="font-heading text-2xl font-normal text-moss-ink">
+                {title}
+              </h2>
+            )}
+            {description && (
+              <p id="modal-description" className="text-sm font-sans text-moss-soft mt-1">
+                {description}
+              </p>
+            )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-input text-moss-soft hover:text-moss-ink hover:bg-oat transition-colors"
+            className="p-1.5 rounded-input text-moss-soft hover:text-moss-ink hover:bg-oat transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-moss-ink"
             aria-label="Close dialog"
           >
             ✕
