@@ -32,7 +32,9 @@ from app.agent.retriever import RetrievedContext, retrieve
 from app.agent.router import RouteDecision, classify, OUT_OF_SCOPE_REFUSAL
 from app.agent.synthesizer import synthesize
 from app.db.executor import ExecutionError, ExecutionResult, execute_sql
+from app.observability.tracing import AgentTrace, BaseSpan, start_trace
 from app.security.access import (
+    TABLE_SCHEMAS,
     build_role_refusal_message,
     check_forbidden_request,
     get_allowed_schema,
@@ -62,6 +64,8 @@ class AgentEvent:
 class RunCounters:
     """Per-run execution metrics."""
     tokens: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
     llm_calls: int = 0
     repairs: int = 0
     total_ms: float = 0.0
@@ -69,6 +73,8 @@ class RunCounters:
     def to_dict(self) -> dict[str, Any]:
         return {
             "tokens": self.tokens,
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
             "llm_calls": self.llm_calls,
             "repairs": self.repairs,
             "total_ms": self.total_ms,
@@ -82,6 +88,10 @@ class TrackingProvider(LLMProvider):
         self.inner = inner
         self.counters = counters
         self.max_calls = max_calls
+
+    @property
+    def model(self) -> str:
+        return getattr(self.inner, "model", "llama-3.3-70b-versatile")
 
     def complete(
         self,
@@ -100,6 +110,8 @@ class TrackingProvider(LLMProvider):
             )
         self.counters.llm_calls += 1
         res = self.inner.complete(system=system, user=user, temperature=temperature, max_tokens=max_tokens)
+        self.counters.input_tokens += res.input_tokens
+        self.counters.output_tokens += res.output_tokens
         self.counters.tokens += res.input_tokens + res.output_tokens
         return res
 
@@ -120,6 +132,7 @@ class AgentRun:
         retrieved_context: Optional[RetrievedContext] = None,
         run_id: Optional[str] = None,
         user: Optional[Any] = None,
+        trace_id: Optional[str] = None,
     ) -> None:
         """Initialize an AgentRun instance.
         
@@ -139,9 +152,14 @@ class AgentRun:
 
         # WHY: Compute role permissions in code to enforce least-privilege table and column access
         self.user = user
-        self.allowed_schema = get_allowed_schema(user)
-        self.allowed_tables = self.allowed_schema.allowed_tables
-        self.allowed_columns = self.allowed_schema.allowed_columns
+        if user is not None:
+            self.allowed_schema = get_allowed_schema(user)
+            self.allowed_tables = self.allowed_schema.allowed_tables
+            self.allowed_columns = self.allowed_schema.allowed_columns
+        else:
+            self.allowed_schema = None
+            self.allowed_tables = None
+            self.allowed_columns = None
 
         inner_provider = provider or GroqProvider()
         # Wrap provider in tracking provider so every call is recorded and hard-limited to 12
@@ -158,6 +176,42 @@ class AgentRun:
         self.best_sql: Optional[str] = None
         self.execution_result: Optional[ExecutionResult] = None
         self.last_error_message: Optional[str] = None
+
+        # Tracing integration: 1 trace per AgentRun, tagged with role (never email)
+        self.trace: AgentTrace = start_trace(
+            run_id=self.run_id,
+            question=self.question,
+            user=self.user,
+            trace_id=trace_id,
+        )
+        self.trace_id: str = self.trace.trace_id
+        self.cost_usd: float = 0.0
+
+    def _finalize_trace(
+        self,
+        status: str,
+        error_message: Optional[str] = None,
+        route_decision: Optional[str] = None,
+    ) -> float:
+        """Conclude root AgentTrace recording tokens, model, latency, repairs, status, and cost."""
+        model_name = getattr(self.provider, "model", None) or "llama-3.3-70b-versatile"
+        try:
+            cost = self.trace.finish_run(
+                status=status,
+                tokens=self.counters.tokens,
+                input_tokens=self.counters.input_tokens,
+                output_tokens=self.counters.output_tokens,
+                model=model_name,
+                latency_ms=self.counters.total_ms,
+                repair_count=self.counters.repairs,
+                best_sql=self.best_sql or self.current_sql,
+                error_message=error_message or self.last_error_message,
+                route_decision=route_decision,
+            )
+            self.cost_usd = cost
+            return cost
+        except Exception:
+            return 0.0
 
     def _call_llm(self, system: str, prompt: str, temperature: float = 0.0) -> str:
         """Helper to invoke LLM provider and track token and call counters."""
@@ -248,9 +302,11 @@ class AgentRun:
         # --- GENERATE ---
         if not is_sub_query:
             self.state = "GENERATE"
+        self.trace.start_span("generate", input={"query": query_text, "sub_id": sub_id}, as_type="generation")
         yield AgentEvent("step", {"step": "GENERATE", "message": f"Generating PostgreSQL query{tag}", "sub_id": sub_id})
 
         if self.counters.llm_calls >= self.MAX_RUN_LLM_CALLS:
+            self.trace.end_span("generate", output={"skipped": True, "reason": "limit_reached"})
             yield AgentEvent("step", {
                 "step": "LIMIT",
                 "message": f"LLM call limit ({self.MAX_RUN_LLM_CALLS}) reached; skipping generation{tag}",
@@ -274,10 +330,12 @@ class AgentRun:
             }
             if sub_id:
                 payload["sub_id"] = sub_id
+            self.trace.end_span("generate", output=payload)
             yield AgentEvent("sql", payload)
         except GenerationFormatError as gen_err:
             current_sql = ""
             self.last_error_message = f"Generation JSON format error: {str(gen_err)}"
+            self.trace.end_span("generate", error=self.last_error_message)
 
         # --- VALIDATE / EXECUTE / REPAIR LOOP ---
         repairs_for_query = 0
@@ -285,6 +343,7 @@ class AgentRun:
             # 1. VALIDATE
             if not is_sub_query:
                 self.state = "VALIDATE"
+            self.trace.start_span("validate", input={"sql": current_sql, "sub_id": sub_id}, as_type="guardrail")
             yield AgentEvent("step", {"step": "VALIDATE", "message": f"Validating SQL against security rules{tag}", "sub_id": sub_id})
 
             val_res = validate(
@@ -296,17 +355,23 @@ class AgentRun:
             if not val_res.ok:
                 error_msg = "; ".join(val_res.reasons)
                 self.last_error_message = error_msg
+                self.trace.end_span("validate", output={"ok": False, "reasons": val_res.reasons}, error=error_msg)
                 yield AgentEvent("step", {"step": "VALIDATE", "message": f"Validation rejected{tag}: {error_msg}", "sub_id": sub_id})
 
                 # WHY: Immediately decline queries referencing role-restricted fields rather than attempting repair
+                # Only decline if candidate is an authentic table/column in TABLE_SCHEMAS that is forbidden to this role
+                all_known_tables = set(TABLE_SCHEMAS.keys())
+                all_known_cols = {col for cols in TABLE_SCHEMAS.values() for col in cols}
                 restricted_reasons = [r for r in val_res.reasons if "not allowed" in r or "not in the allowed" in r]
-                if restricted_reasons:
+                if restricted_reasons and self.allowed_schema is not None:
                     restricted_field = None
                     for r in restricted_reasons:
                         match = re.search(r"'(.*?)'", r)
                         if match:
-                            restricted_field = match.group(1)
-                            break
+                            candidate = match.group(1).split(".")[-1]
+                            if candidate in all_known_tables or candidate in all_known_cols:
+                                restricted_field = match.group(1)
+                                break
                     if restricted_field:
                         refusal_msg = build_role_refusal_message(self.allowed_schema.role_name, restricted_field)
                         if not is_sub_query:
@@ -331,6 +396,7 @@ class AgentRun:
                     if not is_sub_query:
                         self.state = "REPAIR"
                     retry_label = "once" if repairs_for_query == 1 else f"{repairs_for_query} times"
+                    self.trace.start_span("repair", input={"failed_sql": current_sql, "error": error_msg, "attempt": repairs_for_query})
                     yield AgentEvent("step", {
                         "step": "REPAIR",
                         "message": f"Retried {retry_label}{tag}: fixing validation error ({error_msg})",
@@ -344,6 +410,7 @@ class AgentRun:
                         context=context,
                     )
                     current_sql = repaired_sql
+                    self.trace.end_span("repair", output={"repaired_sql": current_sql, "attempt": repairs_for_query})
                     yield AgentEvent("sql", {"sql": current_sql, "repair_attempt": repairs_for_query, "sub_id": sub_id})
                     continue
                 else:
@@ -359,11 +426,13 @@ class AgentRun:
             # Validated query successfully
             current_sql = val_res.rewritten_sql
             best_sql = current_sql
+            self.trace.end_span("validate", output={"ok": True, "sql": current_sql})
             yield AgentEvent("step", {"step": "VALIDATE", "message": f"SQL passed validation{tag}", "sub_id": sub_id})
 
             # 2. EXECUTE
             if not is_sub_query:
                 self.state = "EXECUTE"
+            self.trace.start_span("execute", input={"sql": current_sql, "sub_id": sub_id}, as_type="tool")
             yield AgentEvent("step", {"step": "EXECUTE", "message": f"Executing query in read-only transaction{tag}", "sub_id": sub_id})
 
             exec_res = execute_sql(current_sql or "")
@@ -371,6 +440,7 @@ class AgentRun:
             if isinstance(exec_res, ExecutionError):
                 error_msg = f"[{exec_res.code}] {exec_res.message}"
                 self.last_error_message = error_msg
+                self.trace.end_span("execute", output={"code": exec_res.code, "message": exec_res.message}, error=error_msg)
                 yield AgentEvent("step", {"step": "EXECUTE", "message": f"Execution error{tag}: {error_msg}", "sub_id": sub_id})
 
                 if repairs_for_query < self.MAX_REPAIRS and self.counters.llm_calls < self.MAX_RUN_LLM_CALLS:
@@ -379,6 +449,7 @@ class AgentRun:
                     if not is_sub_query:
                         self.state = "REPAIR"
                     retry_label = "once" if repairs_for_query == 1 else f"{repairs_for_query} times"
+                    self.trace.start_span("repair", input={"failed_sql": current_sql, "error": error_msg, "attempt": repairs_for_query})
                     yield AgentEvent("step", {
                         "step": "REPAIR",
                         "message": f"Retried {retry_label}{tag}: fixed {exec_res.code} ({exec_res.message})",
@@ -392,6 +463,7 @@ class AgentRun:
                         context=context,
                     )
                     current_sql = repaired_sql
+                    self.trace.end_span("repair", output={"repaired_sql": current_sql, "attempt": repairs_for_query})
                     yield AgentEvent("sql", {"sql": current_sql, "repair_attempt": repairs_for_query, "sub_id": sub_id})
                     continue
                 else:
@@ -405,6 +477,12 @@ class AgentRun:
                     return (best_sql or current_sql, exec_res)
 
             # Execution succeeded
+            self.trace.end_span("execute", output={
+                "row_count": exec_res.row_count,
+                "columns": exec_res.columns,
+                "rows": exec_res.rows,
+                "duration_ms": exec_res.duration_ms,
+            })
             yield AgentEvent("step", {
                 "step": "EXECUTE",
                 "message": f"Execution succeeded{tag}: {exec_res.row_count} rows in {exec_res.duration_ms}ms",
@@ -503,6 +581,7 @@ class AgentRun:
 
         # Synthesize collected findings
         self.state = "EXPLAIN"
+        self.trace.start_span("explain", input={"question": self.question, "sub_results_count": len(sub_results)}, as_type="generation")
         yield AgentEvent("step", {"step": "SYNTHESIZE", "message": "Synthesizing cross-query diagnostic findings"})
 
         can_call_llm = self.counters.llm_calls < self.MAX_RUN_LLM_CALLS
@@ -512,6 +591,7 @@ class AgentRun:
             provider=self.provider if can_call_llm else None,
             call_llm=self._call_llm if can_call_llm else None,
         )
+        self.trace.end_span("explain", output={"explanation": findings_summary})
 
         yield AgentEvent("explanation", {
             "explanation": findings_summary,
@@ -521,10 +601,13 @@ class AgentRun:
 
         self.state = "DONE"
         self.counters.total_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+        cost_usd = self._finalize_trace("DONE", route_decision="MULTI_STEP")
         yield AgentEvent("done", {
             "status": "DONE",
             "counters": self.counters.to_dict(),
             "sub_results_count": len(sub_results),
+            "trace_id": self.trace_id,
+            "cost_usd": cost_usd,
         })
 
     def run(self) -> Generator[AgentEvent, None, None]:
@@ -535,25 +618,34 @@ class AgentRun:
         # 1. STATE: ROUTE
         # ======================================================================
         self.state = "ROUTE"
+        self.trace.start_span("route", input={"question": self.question})
         yield AgentEvent("step", {"step": "ROUTE", "message": f"Evaluating question: {self.question}"})
 
         # Security check input prompt
         guard_check = guard_input(self.question)
         if not guard_check.is_safe:
             self.state = "FAILED"
+            self.trace.end_span("route", error=guard_check.refusal_reason or "Input prompt rejected by security guard")
             yield AgentEvent("error", {
                 "message": guard_check.refusal_reason or "Input prompt rejected by security guard",
                 "code": "INPUT_GUARD_REJECTION",
             })
             self.counters.total_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
-            yield AgentEvent("done", {"status": "FAILED", "counters": self.counters.to_dict()})
+            cost_usd = self._finalize_trace("FAILED", error_message=guard_check.refusal_reason)
+            yield AgentEvent("done", {
+                "status": "FAILED",
+                "counters": self.counters.to_dict(),
+                "trace_id": self.trace_id,
+                "cost_usd": cost_usd,
+            })
             return
 
         # WHY: Check role permission restrictions early to decline queries asking for forbidden fields
-        forbidden_check = check_forbidden_request(self.question, self.user)
+        forbidden_check = check_forbidden_request(self.question, self.user) if self.user is not None else None
         if forbidden_check is not None:
             restricted_field, refusal_msg = forbidden_check
             self.state = "DONE"
+            self.trace.end_span("route", output={"refused": True, "field": restricted_field})
             yield AgentEvent("step", {
                 "step": "REFUSED",
                 "message": f"Role restriction: cannot access {restricted_field}",
@@ -566,11 +658,14 @@ class AgentRun:
                 "role": self.allowed_schema.role_name,
             })
             self.counters.total_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+            cost_usd = self._finalize_trace("REFUSED", error_message=refusal_msg)
             yield AgentEvent("done", {
                 "status": "DONE",
                 "counters": self.counters.to_dict(),
                 "restricted_field": restricted_field,
                 "role": self.allowed_schema.role_name,
+                "trace_id": self.trace_id,
+                "cost_usd": cost_usd,
             })
             return
 
@@ -581,6 +676,7 @@ class AgentRun:
             provider=self.provider,
             call_llm=self._call_llm,
         )
+        self.trace.end_span("route", output={"kind": route_decision.kind, "reason": route_decision.reason})
         yield AgentEvent("step", {
             "step": "ROUTE",
             "message": f"Classified question as {route_decision.kind} ({route_decision.reason})",
@@ -594,7 +690,13 @@ class AgentRun:
                 "summary": "Out of scope query politely declined",
             })
             self.counters.total_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
-            yield AgentEvent("done", {"status": "DONE", "counters": self.counters.to_dict()})
+            cost_usd = self._finalize_trace("DONE", route_decision="OUT_OF_SCOPE")
+            yield AgentEvent("done", {
+                "status": "DONE",
+                "counters": self.counters.to_dict(),
+                "trace_id": self.trace_id,
+                "cost_usd": cost_usd,
+            })
             return
 
         # ======================================================================
@@ -629,6 +731,7 @@ class AgentRun:
                 "history": self.history,
                 "counters": self.counters.to_dict(),
                 "retriever_top_k": self.retriever_top_k,
+                "trace_id": self.trace_id,
             }
             save_paused_run(
                 run_id=self.run_id,
@@ -639,6 +742,7 @@ class AgentRun:
             )
 
             self.state = "PAUSED"
+            cost_usd = self._finalize_trace("PAUSED", route_decision="AMBIGUOUS")
             yield AgentEvent("step", {
                 "step": "CLARIFY",
                 "message": f"Run paused awaiting user selection: {clarification.prompt_text} (run_id={self.run_id})",
@@ -663,6 +767,7 @@ class AgentRun:
         # 3. STATE: RETRIEVE
         # ======================================================================
         self.state = "RETRIEVE"
+        self.trace.start_span("retrieve", input={"question": self.question})
         yield AgentEvent("step", {"step": "RETRIEVE", "message": "Retrieving semantic schema and metric context"})
 
         if self.retrieved_context is None:
@@ -673,6 +778,7 @@ class AgentRun:
                 allowed_tables=self.allowed_tables,
                 allowed_columns=self.allowed_columns,
             )
+        self.trace.end_span("retrieve", output={"tables": self.retrieved_context.tables, "columns": self.retrieved_context.columns})
         tables_list = ", ".join(self.retrieved_context.tables)
         yield AgentEvent("step", {"step": "RETRIEVE", "message": f"Retrieved tables: {tables_list}"})
 
@@ -696,6 +802,7 @@ class AgentRun:
 
             # --- 8. STATE: EXPLAIN ---
             self.state = "EXPLAIN"
+            self.trace.start_span("explain", input={"question": self.question, "sql": self.current_sql or ""}, as_type="generation")
             yield AgentEvent("step", {"step": "EXPLAIN", "message": "Generating business explanation of data"})
 
             explanation_text = self._explain_results(
@@ -703,6 +810,7 @@ class AgentRun:
                 sql=self.current_sql or "",
                 exec_res=exec_res,
             )
+            self.trace.end_span("explain", output={"explanation": explanation_text})
             yield AgentEvent("explanation", {"explanation": explanation_text})
 
             self.state = "DONE"
@@ -713,10 +821,13 @@ class AgentRun:
         # 9. STATE: DONE / FAILED
         # ======================================================================
         self.counters.total_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+        cost_usd = self._finalize_trace(self.state)
         yield AgentEvent("done", {
             "status": self.state,
             "counters": self.counters.to_dict(),
             "best_sql": self.best_sql or self.current_sql,
+            "trace_id": self.trace_id,
+            "cost_usd": cost_usd,
         })
 
     def resume(
@@ -790,6 +901,7 @@ def resume_paused_run(
         retriever_top_k=state_data.get("retriever_top_k", 12),
         retrieved_context=retrieved_context,
         run_id=run_id,
+        trace_id=state_data.get("trace_id"),
     )
     run.has_clarified = state_data.get("has_clarified", True)
     run.state = "PAUSED"

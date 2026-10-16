@@ -100,6 +100,7 @@ class Message(Base):
     status = Column(String(50), default="DONE", nullable=False)
     tokens = Column(Integer, default=0, nullable=False)
     latency_ms = Column(Float, default=0.0, nullable=False)
+    trace_id = Column(String(255), nullable=True, index=True)
     created_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

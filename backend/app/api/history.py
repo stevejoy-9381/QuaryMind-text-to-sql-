@@ -509,6 +509,8 @@ async def run_saved_question(
         try:
             from app.db.session import SessionLocal
             save_session = SessionLocal()
+            if captured_summary is not None and getattr(run, "trace_id", None):
+                captured_summary["trace_id"] = run.trace_id
             msg = Message(
                 conversation_id=conv_id,
                 role="assistant",
@@ -519,6 +521,7 @@ async def run_saved_question(
                 status=run_status,
                 tokens=run.counters.tokens,
                 latency_ms=run.counters.total_ms,
+                trace_id=getattr(run, "trace_id", None),
             )
             save_session.add(msg)
             save_session.commit()

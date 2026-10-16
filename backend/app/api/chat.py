@@ -291,7 +291,60 @@ async def chat_query(
             provider=provider,
             user=current_user.role,
         )
-        yield from run.run()
+        captured_sql: Optional[str] = None
+        captured_explanation: Optional[str] = None
+        captured_chart: Optional[dict[str, Any]] = None
+        captured_rows: Optional[dict[str, Any]] = None
+        run_status: str = "DONE"
+
+        for event in run.run():
+            if event.type == "sql":
+                captured_sql = event.payload.get("sql")
+            elif event.type == "explanation":
+                captured_explanation = event.payload.get("explanation")
+            elif event.type == "chart":
+                captured_chart = event.payload
+            elif event.type == "rows":
+                captured_rows = {
+                    "row_count": event.payload.get("row_count", 0),
+                    "duration_ms": event.payload.get("duration_ms", 0.0),
+                }
+            elif event.type == "error":
+                run_status = "FAILED"
+            elif event.type == "done":
+                run_status = event.payload.get("status", "DONE")
+            yield event
+
+        if body.conversation_id:
+            try:
+                from app.db.session import SessionLocal
+                from app.db.models import Message
+                save_session = SessionLocal()
+                res_sum = {
+                    "route_type": "sql_db",
+                    "repairs_count": run.counters.repairs,
+                    "cost_usd": getattr(run, "cost_usd", 0.0),
+                    "trace_id": run.trace_id,
+                }
+                if captured_rows:
+                    res_sum.update(captured_rows)
+                msg = Message(
+                    conversation_id=body.conversation_id,
+                    role="assistant",
+                    content=captured_explanation,
+                    sql=captured_sql,
+                    result_summary=res_sum,
+                    chart_spec=captured_chart,
+                    status=run_status,
+                    tokens=run.counters.tokens,
+                    latency_ms=run.counters.total_ms,
+                    trace_id=run.trace_id,
+                )
+                save_session.add(msg)
+                save_session.commit()
+                save_session.close()
+            except Exception:
+                pass
 
     return StreamingResponse(
         _stream_agent_generator(run_generator, request),

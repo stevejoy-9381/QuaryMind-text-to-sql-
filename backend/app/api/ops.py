@@ -214,6 +214,7 @@ def _ensure_seed_messages(db: Session) -> None:
                 "trace_id": trace_id,
                 "error_code": err,
             },
+            trace_id=trace_id,
             created_at=ts + timedelta(milliseconds=int(lat)),
         )
         db.add(asst_msg)
@@ -365,7 +366,7 @@ def get_ops_metrics(
     # 6. Tables: Slowest 10 runs, Most expensive 10 runs, Common error codes
     def _to_run_item(m: Message) -> RunMetricItem:
         res = m.result_summary or {}
-        trace_id = res.get("trace_id", f"trace_{m.id}")
+        trace_id = m.trace_id or res.get("trace_id", f"trace_{m.id}")
         # Look up parent conversation question
         conv_title = m.conversation.title if m.conversation else f"Query run #{m.id}"
         return RunMetricItem(
@@ -398,7 +399,7 @@ def get_ops_metrics(
         if code:
             err_counts[code] = err_counts.get(code, 0) + 1
             if code not in err_samples:
-                err_samples[code] = _build_trace_url(res.get("trace_id", f"trace_{m.id}"))
+                err_samples[code] = _build_trace_url(m.trace_id or res.get("trace_id", f"trace_{m.id}"))
 
     total_errors = sum(err_counts.values())
     error_desc_map = {
