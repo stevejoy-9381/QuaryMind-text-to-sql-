@@ -30,5 +30,23 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 
 [tool.ruff]
-line-length = 88
+line-length = 120
 target-version = "py311"
+exclude = [
+    ".git",
+    ".pytest_cache",
+    ".ruff_cache",
+    "alembic",
+    "venv",
+    ".venv",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = [
+    "E501",  # Line too long
+    "E402",  # Module level import not at top
+    "E712",  # Comparison to True (SQLAlchemy queries require == True)
+    "W291",  # Trailing whitespace
+    "W293",  # Blank line contains whitespace
+]

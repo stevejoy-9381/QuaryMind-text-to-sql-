@@ -13,13 +13,11 @@ Guarantees:
 7. NEVER blocks or fails a user request because tracing failed.
 """
 
-from dataclasses import dataclass, field
-import datetime
 import logging
 import os
 import re
 import time
-from typing import Any, Optional, Union
+from typing import Any, Optional
 import uuid
 
 from app.observability.pricing import calculate_run_cost

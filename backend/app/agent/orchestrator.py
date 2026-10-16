@@ -17,22 +17,21 @@ import uuid
 
 from app.agent.charts import recommend_chart
 from app.agent.clarifier import (
-    Clarification,
     build_clarification,
     save_paused_run,
     delete_paused_run,
     get_paused_run,
 )
-from app.agent.explainer import explain_result, explain_sql
-from app.agent.generator import GeneratedSQL, GenerationFormatError, generate_sql
+from app.agent.explainer import explain_result
+from app.agent.generator import GenerationFormatError, generate_sql
 from app.agent.llm import LLMProvider, LLMResult, GroqProvider
 from app.agent.planner import SubQuestion, plan
-from app.agent.prompts import CLARIFIER, EXPLAINER, ROUTER, SQL_REPAIR
+from app.agent.prompts import SQL_REPAIR
 from app.agent.retriever import RetrievedContext, retrieve
-from app.agent.router import RouteDecision, classify, OUT_OF_SCOPE_REFUSAL
+from app.agent.router import classify, OUT_OF_SCOPE_REFUSAL
 from app.agent.synthesizer import synthesize
 from app.db.executor import ExecutionError, ExecutionResult, execute_sql
-from app.observability.tracing import AgentTrace, BaseSpan, start_trace
+from app.observability.tracing import AgentTrace, start_trace
 from app.security.access import (
     TABLE_SCHEMAS,
     build_role_refusal_message,

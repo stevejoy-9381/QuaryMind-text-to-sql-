@@ -7,7 +7,6 @@ Endpoints:
 """
 
 from datetime import datetime
-import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status

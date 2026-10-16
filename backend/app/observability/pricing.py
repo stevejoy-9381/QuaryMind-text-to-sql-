@@ -14,7 +14,7 @@ Values copied and verified from official provider pricing documentation:
   - GPT-4o-mini: $0.15 / 1M input tokens, $0.60 / 1M output tokens
 """
 
-from typing import Any, Optional
+from typing import Optional
 
 
 # Price per 1,000,000 tokens (USD)

@@ -4,7 +4,6 @@ Verifies that queries return only the minimal relevant tables, columns with keys
 metric definitions, and foreign-key-derived join paths.
 """
 
-import pytest
 
 from app.agent.retriever import (
     TABLE_PRIMARY_KEYS,

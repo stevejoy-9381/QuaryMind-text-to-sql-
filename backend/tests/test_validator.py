@@ -4,7 +4,7 @@ Contains at least 20 safe query tests that must pass and 20 attack queries that 
 """
 
 import pytest
-from app.security.validator import validate, ValidationResult
+from app.security.validator import validate
 
 ALLOWED_TABLES = [
     "branches",

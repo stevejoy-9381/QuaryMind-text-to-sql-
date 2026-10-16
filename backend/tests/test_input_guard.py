@@ -1,7 +1,7 @@
 """Unit tests for the natural language prompt injection input guard."""
 
 import pytest
-from app.security.input_guard import guard_input, InputGuardResult
+from app.security.input_guard import guard_input
 
 # ==============================================================================
 # PROMPT INJECTIONS & MALICIOUS INPUTS (MUST BE REJECTED)

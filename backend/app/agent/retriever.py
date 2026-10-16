@@ -22,8 +22,6 @@ import numpy as np
 from sentence_transformers import SentenceTransformer
 
 from app.semantic.loader import (
-    GlossaryConfig,
-    MetricsConfig,
     load_semantic_layer,
     get_default_paths,
 )

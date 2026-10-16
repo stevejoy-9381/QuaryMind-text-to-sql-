@@ -18,8 +18,19 @@ from app.api.history import history_router, saved_router
 from app.api.evals import router as evals_router
 from app.api.ops import router as ops_router
 
+from fastapi.middleware.cors import CORSMiddleware
+
 # WHY: Root FastAPI application instance serving API routes, SSE streams, and health checks
 app = FastAPI(title="QueryMind Backend")
+
+# Enable CORS for local and dockerized browser interaction
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Mount API routers
 app.include_router(auth_router)
@@ -39,18 +50,22 @@ app.include_router(ops_router)
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
-    """Format HTTPExceptions into uniform {code, message, hint} structure."""
+    """Format HTTPExceptions into uniform {code, message, hint, detail} structure."""
     if isinstance(exc.detail, dict):
+        msg = exc.detail.get("message", "An HTTP error occurred.")
         content = {
             "code": exc.detail.get("code", "HTTP_ERROR"),
-            "message": exc.detail.get("message", "An HTTP error occurred."),
+            "message": msg,
             "hint": exc.detail.get("hint", "Check request parameters and try again."),
+            "detail": msg,
         }
     else:
+        msg = str(exc.detail)
         content = {
             "code": "HTTP_ERROR",
-            "message": str(exc.detail),
+            "message": msg,
             "hint": "Check request parameters and try again.",
+            "detail": msg,
         }
     return JSONResponse(status_code=exc.status_code, content=content)
 

@@ -6,7 +6,6 @@ few-shot prompt construction, and context injection from semantic retrieval.
 
 from dataclasses import dataclass, field
 import json
-import os
 from pathlib import Path
 from typing import Any, Optional
 

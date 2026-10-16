@@ -11,14 +11,8 @@ Verifies:
 8. Zero LLM calls verification
 """
 
-import datetime
-from decimal import Decimal
-import pytest
 
 from app.agent.charts import (
-    ChartSpec,
-    cap_categories,
-    format_indian_commas,
     format_inr,
     is_money_column,
     recommend_chart,

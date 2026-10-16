@@ -6,7 +6,7 @@ of LLM prompts. Restricts retriever indexing, SQL validation, and orchestrator e
 
 from dataclasses import dataclass
 import re
-from typing import Any, Optional, Union
+from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from app.db.models import Role, RolePermission, User

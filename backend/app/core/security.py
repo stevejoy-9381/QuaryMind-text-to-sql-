@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Any, Optional
 import bcrypt
-from jose import JWTError, jwt
+from jose import jwt
 
 # Password constraints
 MIN_PASSWORD_LENGTH = 10

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 import math
 import re
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
 # Recognized taxonomy of evaluation failure types
 FAILURE_TYPES = [

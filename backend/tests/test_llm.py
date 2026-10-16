@@ -71,7 +71,7 @@ def test_in_memory_cache_deduplication() -> None:
     assert result1.input_tokens == result2.input_tokens
 
     # Call 3: Different temperature -> cache miss, executed by provider
-    result3 = provider.complete(system=system, user=user, temperature=0.7)
+    _result3 = provider.complete(system=system, user=user, temperature=0.7)
     assert len(provider.call_history) == 2
     assert len(cache) == 2
 

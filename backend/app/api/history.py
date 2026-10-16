@@ -10,8 +10,7 @@ Endpoints:
 - POST /saved/{id}/run: Re-run a saved question and stream execution events.
 """
 
-from datetime import datetime, timezone
-import json
+from datetime import datetime
 import math
 from typing import Any, Generator, Optional
 import uuid
@@ -22,7 +21,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.agent.llm import GroqProvider, LLMProvider
 from app.agent.orchestrator import AgentEvent, AgentRun
 from app.api.auth import UserResponse, get_current_user
 from app.api.chat import (
@@ -30,7 +28,7 @@ from app.api.chat import (
     get_llm_provider,
     question_rate_limiter,
 )
-from app.db.models import Conversation, Message, SavedQuestion, User
+from app.db.models import Conversation, Message, SavedQuestion
 from app.db.session import get_db
 
 history_router = APIRouter(prefix="/history", tags=["history"])

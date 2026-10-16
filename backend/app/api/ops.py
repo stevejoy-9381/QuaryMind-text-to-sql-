@@ -6,15 +6,12 @@ Endpoints:
 """
 
 from datetime import datetime, timedelta, timezone
-import json
-import math
 import os
-from typing import Any, Optional
+from typing import Optional
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, or_
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.auth import UserResponse, get_current_user

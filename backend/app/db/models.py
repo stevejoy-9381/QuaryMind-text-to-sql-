@@ -6,7 +6,6 @@ Defines:
 """
 
 from datetime import datetime, timezone
-from typing import Any
 import uuid
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import declarative_base, relationship

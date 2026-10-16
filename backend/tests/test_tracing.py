@@ -3,24 +3,19 @@
 import json
 import os
 from typing import Any
-import pytest
 from unittest.mock import MagicMock, patch
 
-from app.agent.orchestrator import AgentRun, AgentEvent
+from app.agent.orchestrator import AgentRun
 from app.db.models import Message
 from app.observability.pricing import PRICE_TABLE, calculate_run_cost, get_model_rates
 from app.observability.tracing import (
-    CUSTOMER_PERSONAL_FIELDS,
     AgentTrace,
     LangfuseTracer,
     NoOpSpan,
-    get_tracer,
     is_personal_field,
     redact_payload,
     redact_rows_table,
-    redact_string,
     sanitize_role_tag,
-    start_trace,
 )
 
 

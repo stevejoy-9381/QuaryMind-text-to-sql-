@@ -9,9 +9,7 @@ Verifies:
 6. Re-running a saved question executes and streams events.
 """
 
-from datetime import datetime, timezone
 import json
-from typing import Any, Generator
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine

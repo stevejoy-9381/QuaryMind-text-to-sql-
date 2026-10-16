@@ -7,7 +7,6 @@ Exposes:
 """
 
 import asyncio
-from datetime import datetime, timezone
 import json
 import queue
 import threading
@@ -21,11 +20,11 @@ from sqlalchemy.orm import Session
 
 from app.agent.clarifier import get_paused_run
 from app.agent.explainer import explain_sql
-from app.agent.llm import GroqProvider, LLMProvider
+from app.agent.llm import LLMProvider
 from app.agent.orchestrator import AgentEvent, AgentRun, resume_paused_run
 from app.api.auth import oauth2_scheme
 from app.core.security import decode_access_token
-from app.db.models import Role, User
+from app.db.models import User
 from app.db.session import get_db
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -415,7 +414,7 @@ def chat_explain_sql(
     try:
         explanation = explain_sql(sql_clean, provider=provider)
         return ExplainSqlResponse(sql=sql_clean, explanation=explanation)
-    except Exception as exc:
+    except Exception:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail={

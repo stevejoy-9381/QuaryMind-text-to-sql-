@@ -11,8 +11,6 @@ from app.semantic.loader import (
     load_glossary,
     load_semantic_layer,
     ColumnGlossaryModel,
-    TableGlossaryModel,
-    GlossaryConfig,
 )
 
 

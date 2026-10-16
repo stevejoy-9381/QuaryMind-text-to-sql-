@@ -16,7 +16,6 @@ import hashlib
 import os
 import time
 from typing import Any, Optional
-import urllib.parse
 
 from cryptography.fernet import Fernet
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -32,7 +31,7 @@ from app.db.introspect import (
     validate_datasource_host,
     verify_readonly_credentials,
 )
-from app.db.models import Base, Conversation, User
+from app.db.models import Base, Conversation
 from app.db.session import get_db
 
 router = APIRouter(prefix="/datasources", tags=["datasources"])

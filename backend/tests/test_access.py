@@ -9,7 +9,6 @@ Verifies:
 6. The same question gives different results or refusal for admin, analyst, and viewer.
 """
 
-from typing import Any
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -21,10 +20,7 @@ from app.agent.retriever import SemanticRetriever
 from app.db.models import Base, Role, RolePermission, User
 from app.security.access import (
     TABLE_SCHEMAS,
-    build_role_refusal_message,
-    check_forbidden_request,
     get_allowed_schema,
-    get_restricted_fields,
 )
 from app.security.validator import validate
 

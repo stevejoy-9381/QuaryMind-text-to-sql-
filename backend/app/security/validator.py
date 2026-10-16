@@ -6,7 +6,7 @@ ever reach the underlying Charminar Mart PostgreSQL database.
 
 from dataclasses import dataclass, field
 import re
-from typing import Any, Optional, Set, Union
+from typing import Any, Optional, Union
 
 import sqlglot
 from sqlglot import exp

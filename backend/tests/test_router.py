@@ -13,10 +13,8 @@ import pytest
 
 from app.agent.llm import FakeProvider, LLMResult, GroqProvider
 from app.agent.orchestrator import AgentRun, AgentEvent
-from app.agent.retriever import RetrievedContext
 from app.agent.router import (
     OUT_OF_SCOPE_REFUSAL,
-    RouteDecision,
     classify,
     rule_based_precheck,
 )

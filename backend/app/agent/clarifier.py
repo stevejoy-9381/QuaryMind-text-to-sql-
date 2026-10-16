@@ -11,14 +11,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import json
 import os
-import re
 from typing import Any, Optional
-import uuid
 
 import psycopg
 from psycopg.rows import dict_row
 
-from app.agent.llm import LLMProvider, GroqProvider
+from app.agent.llm import LLMProvider
 from app.semantic.loader import load_semantic_layer
 
 
@@ -203,7 +201,7 @@ def init_paused_runs_table(conn_url: Optional[str] = None) -> None:
         with psycopg.connect(db_url, autocommit=True) as conn:
             with conn.cursor() as cur:
                 cur.execute(create_sql)
-    except Exception as exc:
+    except Exception:
         # Fallback for offline or test environments
         pass
 

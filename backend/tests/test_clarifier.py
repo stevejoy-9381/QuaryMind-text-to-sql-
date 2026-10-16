@@ -8,16 +8,14 @@ Verifies:
 5. Orchestrator never asks more than one clarifying question per run.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import json
 import pytest
 
 from app.agent.clarifier import (
-    Clarification,
     build_clarification,
     delete_paused_run,
     get_paused_run,
-    get_verified_metrics,
     init_paused_runs_table,
     save_paused_run,
 )

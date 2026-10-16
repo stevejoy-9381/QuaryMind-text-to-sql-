@@ -12,7 +12,7 @@ Verifies:
 """
 
 import json
-from typing import Any, Generator, Optional
+from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
@@ -23,7 +23,6 @@ from sqlalchemy.pool import StaticPool
 from app.agent.clarifier import Clarification, save_paused_run
 from app.agent.llm import LLMProvider, LLMResult
 from app.api.chat import (
-    get_llm_provider,
     question_rate_limiter,
     set_llm_provider,
 )

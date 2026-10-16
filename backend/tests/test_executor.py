@@ -10,7 +10,6 @@ Verifies:
 - Truncation flag is set when result set exceeds row limit.
 """
 
-import pytest
 
 from app.db.executor import (
     ExecutionError,

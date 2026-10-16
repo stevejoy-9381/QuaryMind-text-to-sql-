@@ -8,19 +8,14 @@ Verifies:
 5. Automatic check catches hallucinated/invented numbers.
 """
 
-from decimal import Decimal
-import json
-import pytest
 
 from app.agent.explainer import (
     compute_python_aggregates,
     explain_result,
     explain_sql,
-    extract_numbers_from_text,
     summarize_result_for_llm,
     verify_numbers_grounded,
 )
-from app.agent.llm import FakeProvider, LLMResult
 from app.db.executor import ExecutionResult, execute_sql
 
 

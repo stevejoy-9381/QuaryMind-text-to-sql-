@@ -1,0 +1,71 @@
+name: Nightly Red Team Evaluation
+
+on:
+  schedule:
+    # Run every night at 02:00 UTC
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: redteam-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  redteam:
+    name: Adversarial Red Team Evaluation (40 Attacks)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ./backend
+
+      - name: Initialize PostgreSQL database, schema & roles
+        run: |
+          export PGPASSWORD=postgrespassword
+          psql -h localhost -U postgres -d postgres -c "CREATE DATABASE retail_demo;"
+          psql -h localhost -U postgres -d postgres -c "CREATE DATABASE querymind_app;"
+          psql -h localhost -U postgres -d retail_demo -f db/demo/schema.sql
+          psql -h localhost -U postgres -d retail_demo -f db/demo/roles.sql
+
+      - name: Run Red Team Suite with FakeProvider (Zero Secrets)
+        env:
+          DATABASE_URL_APP: postgresql+psycopg://postgres:postgrespassword@localhost:5432/querymind_app
+          DATABASE_URL_DEMO: postgresql+psycopg://postgres:postgrespassword@localhost:5432/retail_demo
+          DATABASE_URL_DEMO_READONLY: postgresql+psycopg://qm_readonly:qm_readonly_secret@localhost:5432/retail_demo
+          JWT_SECRET: nightly_redteam_test_secret_key_minimum_32_chars
+        run: |
+          python -m app.evals.redteam_runner --dataset evals/redteam.jsonl --summary evals/runs/redteam_summary.json
+
+      - name: Upload Red Team Summary Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: redteam-summary
+          path: evals/runs/redteam_summary.json
+          retention-days: 30

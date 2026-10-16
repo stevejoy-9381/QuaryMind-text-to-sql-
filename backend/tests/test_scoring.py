@@ -1,6 +1,5 @@
 """Unit tests for evaluation scoring framework."""
 
-import pytest
 from app.evals.scoring import (
     compare_result_sets,
     score_simple,

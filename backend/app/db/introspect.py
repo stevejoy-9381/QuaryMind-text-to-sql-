@@ -8,12 +8,10 @@ Enforces:
 4. Automated extraction of tables, columns, primary keys, foreign keys, and empty draft glossary.
 """
 
-from datetime import datetime, timezone
 import ipaddress
 import os
-import re
 import socket
-from typing import Any, Optional
+from typing import Any
 import urllib.parse
 
 import psycopg

@@ -15,7 +15,6 @@ import codecs
 import csv
 from datetime import datetime, timedelta, timezone
 import io
-from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -24,10 +23,9 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.export import SharedReport, router as export_router
 from app.core.security import create_access_token
-from app.db.models import Base, Conversation, Message, Role, RolePermission, User
+from app.db.models import Base, Conversation, Message, Role, User
 from app.db.session import get_db
 from app.main import app
-from app.security.access import TABLE_SCHEMAS
 
 # Mount export router onto app for test execution
 app.include_router(export_router)

@@ -21,7 +21,7 @@ from pathlib import Path
 import time
 from typing import Any, Optional, Union
 
-from app.agent.llm import LLMProvider, LLMResult, GroqProvider, FakeProvider
+from app.agent.llm import LLMProvider, LLMResult, GroqProvider
 from app.agent.orchestrator import AgentRun, AgentEvent
 from app.agent.retriever import RetrievedContext, TABLE_PRIMARY_KEYS, TABLE_FOREIGN_KEYS
 from app.db.executor import execute_sql
@@ -593,7 +593,7 @@ def main() -> None:
 
     if args.config.lower() == "all":
         print("Running all 8 evaluation configurations and ablations...")
-        summary = run_all_configurations(
+        _summary = run_all_configurations(
             dataset_path=args.dataset,
             runs_dir=args.runs_dir,
             no_cache=args.no_cache,

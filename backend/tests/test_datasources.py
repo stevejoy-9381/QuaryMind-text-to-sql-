@@ -10,7 +10,6 @@ Verifies:
 7. Binding of exactly one active datasource per conversation.
 """
 
-from datetime import datetime, timezone
 import os
 import pytest
 from fastapi.testclient import TestClient
@@ -24,12 +23,10 @@ from app.api.datasources import (
     DataSource,
     decrypt_connection_url,
     encrypt_connection_url,
-    ensure_demo_datasource,
     router as datasources_router,
 )
 from app.db.introspect import (
     introspect_database_schema,
-    parse_connection_url,
     validate_datasource_host,
 )
 from app.db.models import Base, Conversation, Role, User

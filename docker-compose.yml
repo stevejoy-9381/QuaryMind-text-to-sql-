@@ -4,55 +4,70 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: querymind_postgres
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: postgres
+      SEED_DATA: ${SEED_DATA:-false}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-db.sh:/docker-entrypoint-initdb.d/01-init-db.sh:ro
+      - ./db/demo/schema.sql:/docker-entrypoint-initdb.d/scripts/schema.sql:ro
+      - ./db/demo/roles.sql:/docker-entrypoint-initdb.d/scripts/roles.sql:ro
+      - ./db/demo/generate_data.py:/docker-entrypoint-initdb.d/scripts/generate_data.py:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 5
-    command: >
-      sh -c '
-        mkdir -p /docker-entrypoint-initdb.d
-        cat << "EOF" > /docker-entrypoint-initdb.d/init_databases.sql
-        SELECT '\''CREATE DATABASE retail_demo'\'' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '\''retail_demo'\'')\gexec
-        SELECT '\''CREATE DATABASE querymind_app'\'' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '\''querymind_app'\'')\gexec
-      EOF
-        exec docker-entrypoint.sh postgres
-      '
 
   backend:
-    image: python:3.11-slim
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     container_name: querymind_backend
-    working_dir: /app
-    volumes:
-      - ./backend:/app
+    restart: unless-stopped
+    environment:
+      DATABASE_URL_APP: postgresql+psycopg://postgres:postgrespassword@postgres:5432/querymind_app
+      DATABASE_URL_DEMO: postgresql+psycopg://postgres:postgrespassword@postgres:5432/retail_demo
+      DATABASE_URL_DEMO_READONLY: postgresql+psycopg://qm_readonly:qm_readonly_secret@postgres:5432/retail_demo
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-querymind_demo_jwt_secret_key_minimum_32_chars}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-https://cloud.langfuse.com}
     ports:
       - "8000:8000"
-    env_file:
-      - .env
-    command: sh -c "pip install -e . && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   frontend:
-    image: node:20-alpine
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
     container_name: querymind_frontend
-    working_dir: /app
-    volumes:
-      - ./frontend:/app
+    restart: unless-stopped
     ports:
-      - "5173:5173"
-    command: sh -c "npm install && npm run dev -- --host"
+      - "8080:8080"
+      - "5173:8080"
+      - "3000:8080"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
 volumes:
   postgres_data:

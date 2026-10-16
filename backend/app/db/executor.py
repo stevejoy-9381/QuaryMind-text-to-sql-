@@ -4,7 +4,7 @@ All queries execute against the Charminar Mart demo database using the restricte
 qm_readonly user with hard timeout limits and guaranteed ROLLBACK.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import os
 import time
 from typing import Any, Optional, Union
