@@ -133,6 +133,14 @@ export function apiPut<T>(endpoint: string, body?: any, options?: RequestInit): 
   });
 }
 
+export function apiPatch<T>(endpoint: string, body?: any, options?: RequestInit): Promise<T> {
+  return apiFetch<T>(endpoint, {
+    ...options,
+    method: 'PATCH',
+    body: body ? JSON.stringify(body) : undefined,
+  });
+}
+
 export function apiDelete<T>(endpoint: string, options?: RequestInit): Promise<T> {
   return apiFetch<T>(endpoint, { ...options, method: 'DELETE' });
 }

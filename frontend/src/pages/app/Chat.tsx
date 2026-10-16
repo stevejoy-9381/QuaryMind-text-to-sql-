@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { streamChatQuery, streamClarify } from '../../lib/sse';
 import { apiGet } from '../../lib/api';
@@ -51,6 +52,46 @@ export const Chat: React.FC = () => {
   const composerRef = useRef<ComposerHandle>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [searchParams] = useSearchParams();
+
+  // Load existing conversation or auto-run question from URL search params
+  useEffect(() => {
+    const urlConvId = searchParams.get('conversation_id');
+    const urlQuestion = searchParams.get('q');
+
+    if (urlConvId && urlConvId !== conversationId) {
+      setConversationId(urlConvId);
+      apiGet<any>(`/history/${urlConvId}`)
+        .then((detail) => {
+          if (detail && detail.title) {
+            setConversationTitle(detail.title);
+            if (detail.messages && detail.messages.length > 0) {
+              const loadedMsgs: ChatMessage[] = detail.messages.map((m: any) => ({
+                id: `msg_${m.id}`,
+                role: m.role as 'user' | 'assistant',
+                content: m.content || '',
+                sql: m.sql,
+                rows: m.result_summary
+                  ? {
+                      columns: m.result_summary.columns || [],
+                      rows: m.result_summary.sample_rows || [],
+                      row_count: m.result_summary.total_row_count || 0,
+                    }
+                  : undefined,
+                chart: m.chart_spec,
+                explanation: m.content,
+                steps: [],
+                createdAt: m.created_at,
+              }));
+              setMessages(loadedMsgs);
+            }
+          }
+        })
+        .catch(() => {});
+    } else if (urlQuestion && messages.length === 0 && !isStreaming) {
+      handleSendQuestion(urlQuestion);
+    }
+  }, [searchParams]);
 
   // Fetch active datasource from /datasources on mount
   useEffect(() => {

@@ -78,6 +78,9 @@ class ConversationSummaryResponse(BaseModel):
     title: str
     created_at: datetime
     message_count: int = 0
+    status: str = "DONE"
+    duration_ms: float = 0.0
+    tokens: int = 0
 
 
 class PaginatedHistoryResponse(BaseModel):
@@ -93,6 +96,12 @@ class SaveQuestionRequest(BaseModel):
     """Payload to save/pin an analytics question."""
     question: str = Field(..., min_length=1, description="Question text to pin")
     label: Optional[str] = Field(None, max_length=255, description="User-friendly descriptive label")
+
+
+class UpdateSavedQuestionRequest(BaseModel):
+    """Payload to update/rename a pinned analytics question."""
+    label: Optional[str] = Field(None, max_length=255, description="Updated friendly label")
+    question: Optional[str] = Field(None, min_length=1, description="Updated question string")
 
 
 class SavedQuestionResponse(BaseModel):
@@ -171,16 +180,21 @@ def list_history(
         .all()
     )
 
-    items = [
-        ConversationSummaryResponse(
-            id=c.id,
-            user_id=c.user_id,
-            title=c.title,
-            created_at=c.created_at,
-            message_count=len(c.messages),
+    items = []
+    for c in conversations:
+        latest_msg = next((m for m in reversed(c.messages) if m.role == "assistant"), None)
+        items.append(
+            ConversationSummaryResponse(
+                id=c.id,
+                user_id=c.user_id,
+                title=c.title,
+                created_at=c.created_at,
+                message_count=len(c.messages),
+                status=latest_msg.status if latest_msg else "DONE",
+                duration_ms=latest_msg.latency_ms if latest_msg else 0.0,
+                tokens=latest_msg.tokens if latest_msg else 0,
+            )
         )
-        for c in conversations
-    ]
 
     return PaginatedHistoryResponse(
         items=items,
@@ -355,6 +369,45 @@ def delete_saved_question(
     db.delete(saved)
     db.commit()
     return {"status": "deleted", "id": saved_id}
+
+
+@saved_router.patch("/{saved_id}", response_model=SavedQuestionResponse)
+def update_saved_question(
+    saved_id: int,
+    body: UpdateSavedQuestionRequest,
+    current_user: UserResponse = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> SavedQuestionResponse:
+    """Update or rename a pinned question."""
+    saved = db.query(SavedQuestion).filter(SavedQuestion.id == saved_id).first()
+    if not saved:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "code": "SAVED_QUESTION_NOT_FOUND",
+                "message": f"Saved question with ID {saved_id} does not exist.",
+                "hint": "Check the saved question ID and try again.",
+            },
+        )
+
+    if current_user.role != "admin" and saved.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "FORBIDDEN",
+                "message": "You do not have permission to modify this saved question.",
+                "hint": "You can only edit your own saved questions.",
+            },
+        )
+
+    if body.label is not None:
+        saved.label = body.label.strip() if body.label.strip() else None
+    if body.question is not None and body.question.strip():
+        saved.question = body.question.strip()
+
+    db.commit()
+    db.refresh(saved)
+    return SavedQuestionResponse.model_validate(saved)
 
 
 @saved_router.post("/{saved_id}/run")

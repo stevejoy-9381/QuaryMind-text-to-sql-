@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from './lib/theme';
 import { AuthProvider } from './lib/auth';
 import { AppLayout } from './components/layout/AppLayout';
@@ -10,7 +11,18 @@ import { Styleguide } from './pages/Styleguide';
 import { Login } from './pages/Login';
 import { Signup } from './pages/Signup';
 import { Chat } from './pages/app/Chat';
+import { History } from './pages/app/History';
+import { Saved } from './pages/app/Saved';
 import { DevResults } from './pages/app/DevResults';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 /** Generic placeholder component rendering the section title per Prompt 24 rules. */
 function PagePlaceholder({ title, description }: { title: string; description?: string }): React.ReactElement {
@@ -55,56 +67,58 @@ function NotFoundPage(): React.ReactElement {
 /** Root application component wiring the routing structure. */
 export function App(): React.ReactElement {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* Public Layout Routes */}
-            <Route element={<PublicLayout />}>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Signup />} />
-              <Route path="/r/:token" element={<SharedReportPlaceholder />} />
-              <Route path="/styleguide" element={<Styleguide />} />
-            </Route>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Public Layout Routes */}
+              <Route element={<PublicLayout />}>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Signup />} />
+                <Route path="/r/:token" element={<SharedReportPlaceholder />} />
+                <Route path="/styleguide" element={<Styleguide />} />
+              </Route>
 
-            {/* Authenticated App Layout Routes */}
-            <Route
-              path="/app"
-              element={
-                <ProtectedRoute>
-                  <AppLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Chat />} />
-              <Route path="history" element={<PagePlaceholder title="History" description="Review past queries and execution traces." />} />
-              <Route path="saved" element={<PagePlaceholder title="Saved Questions" description="Quick access to pinned and recurring queries." />} />
-              <Route path="sources" element={<PagePlaceholder title="Data Sources" description="Manage connected PostgreSQL databases and schemas." />} />
-              <Route path="evals" element={<PagePlaceholder title="Evals" description="Deterministic benchmarks and accuracy evaluations." />} />
-              <Route path="ops" element={<PagePlaceholder title="Ops" description="Operational health, cache hit rates, and latency traces." />} />
-              <Route path="settings" element={<PagePlaceholder title="Settings" description="Workspace configuration and preferences." />} />
-              <Route path="dev/results" element={<DevResults />} />
-
-              {/* Admin Protected Route: Strict admin-only access */}
+              {/* Authenticated App Layout Routes */}
               <Route
-                path="admin/users"
+                path="/app"
                 element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <PagePlaceholder title="Admin Users" description="Manage organization members, credentials, and access roles." />
+                  <ProtectedRoute>
+                    <AppLayout />
                   </ProtectedRoute>
                 }
-              />
-            </Route>
+              >
+                <Route index element={<Chat />} />
+                <Route path="history" element={<History />} />
+                <Route path="saved" element={<Saved />} />
+                <Route path="sources" element={<PagePlaceholder title="Data Sources" description="Manage connected PostgreSQL databases and schemas." />} />
+                <Route path="evals" element={<PagePlaceholder title="Evals" description="Deterministic benchmarks and accuracy evaluations." />} />
+                <Route path="ops" element={<PagePlaceholder title="Ops" description="Operational health, cache hit rates, and latency traces." />} />
+                <Route path="settings" element={<PagePlaceholder title="Settings" description="Workspace configuration and preferences." />} />
+                <Route path="dev/results" element={<DevResults />} />
 
-            {/* Catch-All 404 Route */}
-            <Route element={<PublicLayout />}>
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
-    </ThemeProvider>
+                {/* Admin Protected Route: Strict admin-only access */}
+                <Route
+                  path="admin/users"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <PagePlaceholder title="Admin Users" description="Manage organization members, credentials, and access roles." />
+                    </ProtectedRoute>
+                  }
+                />
+              </Route>
+
+              {/* Catch-All 404 Route */}
+              <Route element={<PublicLayout />}>
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
 
