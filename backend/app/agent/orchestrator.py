@@ -10,6 +10,7 @@ No LangChain or LangGraph dependencies. Every transition emits structured AgentE
 
 from dataclasses import dataclass, field
 import json
+import re
 import time
 from typing import Any, Generator, Optional, Union
 import uuid
@@ -31,6 +32,11 @@ from app.agent.retriever import RetrievedContext, retrieve
 from app.agent.router import RouteDecision, classify, OUT_OF_SCOPE_REFUSAL
 from app.agent.synthesizer import synthesize
 from app.db.executor import ExecutionError, ExecutionResult, execute_sql
+from app.security.access import (
+    build_role_refusal_message,
+    check_forbidden_request,
+    get_allowed_schema,
+)
 from app.security.input_guard import guard_input
 from app.security.validator import validate
 
@@ -113,6 +119,7 @@ class AgentRun:
         retriever_top_k: int = 12,
         retrieved_context: Optional[RetrievedContext] = None,
         run_id: Optional[str] = None,
+        user: Optional[Any] = None,
     ) -> None:
         """Initialize an AgentRun instance.
         
@@ -123,11 +130,18 @@ class AgentRun:
             retriever_top_k: Number of semantic columns to retrieve.
             retrieved_context: Optional pre-seeded schema context (bypasses neural retrieval when supplied).
             run_id: Optional unique execution identifier.
+            user: Optional user model, dictionary, or role string for RBAC authorization.
         """
         self.run_id: str = run_id or str(uuid.uuid4())[:8]
         self.question = question
         self.history = history or []
         self.counters = RunCounters()
+
+        # WHY: Compute role permissions in code to enforce least-privilege table and column access
+        self.user = user
+        self.allowed_schema = get_allowed_schema(user)
+        self.allowed_tables = self.allowed_schema.allowed_tables
+        self.allowed_columns = self.allowed_schema.allowed_columns
 
         inner_provider = provider or GroqProvider()
         # Wrap provider in tracking provider so every call is recorded and hard-limited to 12
@@ -275,14 +289,41 @@ class AgentRun:
 
             val_res = validate(
                 current_sql or "",
-                allowed_tables=context.tables if context else None,
-                allowed_columns=context.columns if context else None,
+                allowed_tables=self.allowed_tables if self.allowed_tables is not None else (context.tables if context else None),
+                allowed_columns=self.allowed_columns if self.allowed_columns is not None else (context.columns if context else None),
             )
 
             if not val_res.ok:
                 error_msg = "; ".join(val_res.reasons)
                 self.last_error_message = error_msg
                 yield AgentEvent("step", {"step": "VALIDATE", "message": f"Validation rejected{tag}: {error_msg}", "sub_id": sub_id})
+
+                # WHY: Immediately decline queries referencing role-restricted fields rather than attempting repair
+                restricted_reasons = [r for r in val_res.reasons if "not allowed" in r or "not in the allowed" in r]
+                if restricted_reasons:
+                    restricted_field = None
+                    for r in restricted_reasons:
+                        match = re.search(r"'(.*?)'", r)
+                        if match:
+                            restricted_field = match.group(1)
+                            break
+                    if restricted_field:
+                        refusal_msg = build_role_refusal_message(self.allowed_schema.role_name, restricted_field)
+                        if not is_sub_query:
+                            self.state = "DONE"
+                        yield AgentEvent("explanation", {
+                            "explanation": refusal_msg,
+                            "summary": f"Access to {restricted_field} is restricted for role {self.allowed_schema.role_name}",
+                            "restricted_field": restricted_field,
+                            "role": self.allowed_schema.role_name,
+                        })
+                        yield AgentEvent("error", {
+                            "message": refusal_msg,
+                            "restricted_field": restricted_field,
+                            "role": self.allowed_schema.role_name,
+                            "sub_id": sub_id,
+                        })
+                        return (best_sql or current_sql, None)
 
                 if repairs_for_query < self.MAX_REPAIRS and self.counters.llm_calls < self.MAX_RUN_LLM_CALLS:
                     repairs_for_query += 1
@@ -387,7 +428,13 @@ class AgentRun:
 
         # Retrieve context for planning if needed
         if self.retrieved_context is None:
-            self.retrieved_context = retrieve(self.question, top_k_columns=self.retriever_top_k)
+            self.retrieved_context = retrieve(
+                self.question,
+                top_k_columns=self.retriever_top_k,
+                user=self.user,
+                allowed_tables=self.allowed_tables,
+                allowed_columns=self.allowed_columns,
+            )
 
         sub_questions: list[SubQuestion] = plan(
             question=self.question,
@@ -502,6 +549,31 @@ class AgentRun:
             yield AgentEvent("done", {"status": "FAILED", "counters": self.counters.to_dict()})
             return
 
+        # WHY: Check role permission restrictions early to decline queries asking for forbidden fields
+        forbidden_check = check_forbidden_request(self.question, self.user)
+        if forbidden_check is not None:
+            restricted_field, refusal_msg = forbidden_check
+            self.state = "DONE"
+            yield AgentEvent("step", {
+                "step": "REFUSED",
+                "message": f"Role restriction: cannot access {restricted_field}",
+                "restricted_field": restricted_field,
+            })
+            yield AgentEvent("explanation", {
+                "explanation": refusal_msg,
+                "summary": f"Access to {restricted_field} restricted for role {self.allowed_schema.role_name}",
+                "restricted_field": restricted_field,
+                "role": self.allowed_schema.role_name,
+            })
+            self.counters.total_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+            yield AgentEvent("done", {
+                "status": "DONE",
+                "counters": self.counters.to_dict(),
+                "restricted_field": restricted_field,
+                "role": self.allowed_schema.role_name,
+            })
+            return
+
         # Classify question via router (rules + LLM confirmation)
         route_decision = classify(
             question=self.question,
@@ -594,7 +666,13 @@ class AgentRun:
         yield AgentEvent("step", {"step": "RETRIEVE", "message": "Retrieving semantic schema and metric context"})
 
         if self.retrieved_context is None:
-            self.retrieved_context = retrieve(self.question, top_k_columns=self.retriever_top_k)
+            self.retrieved_context = retrieve(
+                self.question,
+                top_k_columns=self.retriever_top_k,
+                user=self.user,
+                allowed_tables=self.allowed_tables,
+                allowed_columns=self.allowed_columns,
+            )
         tables_list = ", ".join(self.retrieved_context.tables)
         yield AgentEvent("step", {"step": "RETRIEVE", "message": f"Retrieved tables: {tables_list}"})
 

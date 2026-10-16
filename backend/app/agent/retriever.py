@@ -15,7 +15,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from typing import Any, Optional
+from typing import Any, Optional, Union
 
 import faiss
 import numpy as np
@@ -285,7 +285,12 @@ class SemanticRetriever:
         self._index = index
         self._documents = metadata
 
-    def _find_bridge_path(self, start_table: str, end_table: str) -> list[str]:
+    def _find_bridge_path(
+        self,
+        start_table: str,
+        end_table: str,
+        allowed_tables: Optional[set[str]] = None,
+    ) -> list[str]:
         """Breadth-first search finding shortest path of intermediate tables between two tables."""
         if start_table == end_table:
             return [start_table]
@@ -293,6 +298,9 @@ class SemanticRetriever:
         adj: dict[str, list[str]] = {}
         for edge in FOREIGN_KEYS:
             t1, t2 = edge["from_table"], edge["to_table"]
+            # WHY: Only traverse edges connecting tables permitted for the current user's role
+            if allowed_tables is not None and (t1 not in allowed_tables or t2 not in allowed_tables):
+                continue
             adj.setdefault(t1, []).append(t2)
             adj.setdefault(t2, []).append(t1)
 
@@ -312,7 +320,11 @@ class SemanticRetriever:
 
         return []
 
-    def _connect_tables(self, seed_tables: set[str]) -> set[str]:
+    def _connect_tables(
+        self,
+        seed_tables: set[str],
+        allowed_tables: Optional[set[str]] = None,
+    ) -> set[str]:
         """Ensure all seed tables form a connected subgraph by adding intermediate bridge tables."""
         if len(seed_tables) <= 1:
             return set(seed_tables)
@@ -323,7 +335,7 @@ class SemanticRetriever:
         for i in range(len(tables_list)):
             for j in range(i + 1, len(tables_list)):
                 t1, t2 = tables_list[i], tables_list[j]
-                path = self._find_bridge_path(t1, t2)
+                path = self._find_bridge_path(t1, t2, allowed_tables=allowed_tables)
                 for node in path:
                     connected_tables.add(node)
 
@@ -341,16 +353,58 @@ class SemanticRetriever:
                     active_conditions.append(edge["condition"])
         return active_conditions
 
-    def retrieve(self, question: str, top_k_columns: int = 12) -> RetrievedContext:
+    def retrieve(
+        self,
+        question: str,
+        top_k_columns: int = 12,
+        user: Optional[Any] = None,
+        allowed_tables: Optional[Union[set[str], list[str]]] = None,
+        allowed_columns: Optional[Union[dict[str, Any], set[str], list[str]]] = None,
+    ) -> RetrievedContext:
         """Retrieve minimal relevant tables, columns, metrics, and join paths for a question.
         
         Args:
             question: Natural language analytics query.
             top_k_columns: Maximum number of raw semantic column matches to retrieve.
+            user: Optional user model or role to evaluate allowed schema permissions.
+            allowed_tables: Optional whitelist of permitted tables.
+            allowed_columns: Optional whitelist of permitted columns.
 
         Returns:
-            RetrievedContext populated with tables, columns, metrics, and join paths.
+            RetrievedContext populated with permitted tables, columns, metrics, and join paths.
         """
+        # Resolve user permissions if provided and explicit whitelists are not supplied
+        if user is not None and allowed_tables is None and allowed_columns is None:
+            from app.security.access import get_allowed_schema
+            schema = get_allowed_schema(user)
+            allowed_tables = schema.allowed_tables
+            allowed_columns = schema.allowed_columns
+
+        # Normalize allowed_tables to lowercase set
+        allowed_tables_set: Optional[set[str]] = None
+        if allowed_tables is not None:
+            allowed_tables_set = {t.lower().strip('"') for t in allowed_tables}
+
+        # Normalize allowed_columns to table -> set of lowercase columns
+        allowed_columns_dict: Optional[dict[str, set[str]]] = None
+        if allowed_columns is not None:
+            if isinstance(allowed_columns, dict):
+                allowed_columns_dict = {}
+                for t, cols in allowed_columns.items():
+                    c_set: set[str] = set()
+                    for c in cols:
+                        if isinstance(c, dict) and "name" in c:
+                            c_set.add(str(c["name"]).lower().strip('"'))
+                        else:
+                            c_set.add(str(c).lower().strip('"'))
+                    allowed_columns_dict[t.lower().strip('"')] = c_set
+            elif isinstance(allowed_columns, (set, list)):
+                flat_set = {str(c).lower().strip('"') for c in allowed_columns}
+                allowed_columns_dict = {}
+                tbl_universe = allowed_tables_set or set(TABLE_PRIMARY_KEYS.keys())
+                for t in tbl_universe:
+                    allowed_columns_dict[t] = flat_set
+
         model = self._get_model()
         q_emb = model.encode([question], normalize_embeddings=True, show_progress_bar=False)
 
@@ -370,17 +424,24 @@ class SemanticRetriever:
                 if re.search(r"\b" + re.escape(s.lower()) + r"\b", q_lower)
             ]
             if re.search(pattern, q_lower) or syn_matches:
+                metric_tables: set[str] = set()
+                if m.name in ["revenue", "net_revenue", "aov"]:
+                    metric_tables.update(["payments", "orders"])
+                elif m.name in ["return_rate"]:
+                    metric_tables.update(["returns", "order_items"])
+                elif m.name in ["cancellation_rate", "active_customer"]:
+                    metric_tables.update(["orders"])
+                if m.required_joins:
+                    for rj in m.required_joins:
+                        metric_tables.add(rj.lower())
+
+                # WHY: Filter out metrics whose required underlying tables are forbidden to the role
+                if allowed_tables_set is not None and not metric_tables.issubset(allowed_tables_set):
+                    continue
+
                 if not any(item["name"] == m.name for item in matched_metrics):
                     matched_metrics.append(m.model_dump())
-                    # For metrics like revenue: sum of paid payments requires payments & orders
-                    if m.name in ["revenue", "net_revenue", "aov"]:
-                        seed_tables.add("payments")
-                        seed_tables.add("orders")
-                    elif m.name in ["return_rate"]:
-                        seed_tables.add("returns")
-                        seed_tables.add("order_items")
-                    elif m.name in ["cancellation_rate", "active_customer"]:
-                        seed_tables.add("orders")
+                    seed_tables.update(metric_tables)
 
         # 2. Key entity / domain keyword detection
         has_revenue = "revenue" in q_lower or "sales" in q_lower or "turnover" in q_lower
@@ -393,36 +454,36 @@ class SemanticRetriever:
         has_payment = "payment" in q_lower or "paid" in q_lower or "method" in q_lower
         has_category = "category" in q_lower or "dept" in q_lower
 
-        if has_revenue:
+        if has_revenue and (allowed_tables_set is None or "payments" in allowed_tables_set):
             seed_tables.add("payments")
             seed_tables.add("orders")
 
         # 'revenue by city': in retail store performance, city maps to branch location
         if has_city:
-            if has_customer and not has_revenue:
+            if has_customer and not has_revenue and (allowed_tables_set is None or "customers" in allowed_tables_set):
                 seed_tables.add("customers")
-            else:
+            elif allowed_tables_set is None or "branches" in allowed_tables_set:
                 seed_tables.add("branches")
 
-        if has_branch:
+        if has_branch and (allowed_tables_set is None or "branches" in allowed_tables_set):
             seed_tables.add("branches")
 
-        if has_customer:
+        if has_customer and (allowed_tables_set is None or "customers" in allowed_tables_set):
             seed_tables.add("customers")
 
-        if has_return:
+        if has_return and (allowed_tables_set is None or "returns" in allowed_tables_set):
             seed_tables.add("returns")
 
-        if has_product:
+        if has_product and (allowed_tables_set is None or "products" in allowed_tables_set):
             seed_tables.add("products")
 
-        if has_category:
+        if has_category and (allowed_tables_set is None or "categories" in allowed_tables_set):
             seed_tables.add("categories")
 
-        if has_payment:
+        if has_payment and (allowed_tables_set is None or "payments" in allowed_tables_set):
             seed_tables.add("payments")
 
-        if has_order:
+        if has_order and (allowed_tables_set is None or "orders" in allowed_tables_set):
             seed_tables.add("orders")
 
         # 3. Process vector similarity search results
@@ -432,19 +493,30 @@ class SemanticRetriever:
             doc = self._documents[idx]
 
             if doc["type"] == "metric":
+                metric_tables = set()
+                if doc["name"] in ["revenue", "net_revenue", "aov"]:
+                    metric_tables.update(["payments", "orders"])
+                elif doc["name"] in ["return_rate"]:
+                    metric_tables.update(["returns", "order_items"])
+                if allowed_tables_set is not None and not metric_tables.issubset(allowed_tables_set):
+                    continue
+
                 if score >= 0.35 or doc["name"].lower() in q_lower:
                     if not any(item["name"] == doc["name"] for item in matched_metrics):
                         matched_metrics.append(doc)
-                        if doc["name"] in ["revenue", "net_revenue", "aov"]:
-                            seed_tables.add("payments")
-                            seed_tables.add("orders")
-                        elif doc["name"] in ["return_rate"]:
-                            seed_tables.add("returns")
-                            seed_tables.add("order_items")
+                        seed_tables.update(metric_tables)
 
             elif doc["type"] == "column":
                 table = doc["table"]
                 col = doc["column"]
+
+                # Enforce RBAC filtering on columns and tables
+                if allowed_tables_set is not None and table not in allowed_tables_set:
+                    continue
+                if allowed_columns_dict is not None and table in allowed_columns_dict:
+                    if col not in allowed_columns_dict[table]:
+                        continue
+
                 # Only include column if score is high or table is already relevant
                 if score >= 0.38 or table in seed_tables:
                     if not seed_tables or table in seed_tables or score >= 0.42:
@@ -452,20 +524,27 @@ class SemanticRetriever:
                         if not seed_tables:
                             seed_tables.add(table)
 
-        # 4. Connect seed tables using foreign key graph
-        final_tables = self._connect_tables(seed_tables)
+        # 4. Connect seed tables using foreign key graph (within allowed tables boundary)
+        final_tables = self._connect_tables(seed_tables, allowed_tables=allowed_tables_set)
+        if allowed_tables_set is not None:
+            final_tables = final_tables.intersection(allowed_tables_set)
 
-        # 5. Always include primary and foreign keys of every selected table
+        # 5. Include primary and foreign keys of every selected table (filtered by allowed columns)
         final_columns: dict[str, list[dict[str, Any]]] = {}
         for tbl in sorted(final_tables):
+            if allowed_tables_set is not None and tbl not in allowed_tables_set:
+                continue
             table_glossary = self.glossary_cfg.tables.get(tbl)
             pks = set(TABLE_PRIMARY_KEYS.get(tbl, []))
             fks = set(TABLE_FOREIGN_KEYS.get(tbl, []))
             matched_cols = matched_columns_by_table.get(tbl, set())
 
-            cols_for_table: list[dict[str, Any]] = []
             candidate_cols = pks.union(fks).union(matched_cols)
+            # Filter candidate columns strictly against role whitelist
+            if allowed_columns_dict is not None and tbl in allowed_columns_dict:
+                candidate_cols = candidate_cols.intersection(allowed_columns_dict[tbl])
 
+            cols_for_table: list[dict[str, Any]] = []
             if table_glossary:
                 for col_name in table_glossary.columns:
                     if col_name in candidate_cols:
@@ -505,7 +584,19 @@ def get_retriever() -> SemanticRetriever:
     return _RETRIEVER_INSTANCE
 
 
-def retrieve(question: str, top_k_columns: int = 12) -> RetrievedContext:
-    """Convenience module function executing semantic retrieval for a question."""
+def retrieve(
+    question: str,
+    top_k_columns: int = 12,
+    user: Optional[Any] = None,
+    allowed_tables: Optional[Union[set[str], list[str]]] = None,
+    allowed_columns: Optional[Union[dict[str, Any], set[str], list[str]]] = None,
+) -> RetrievedContext:
+    """Convenience module function executing semantic retrieval for a question with RBAC filtering."""
     retriever = get_retriever()
-    return retriever.retrieve(question, top_k_columns=top_k_columns)
+    return retriever.retrieve(
+        question,
+        top_k_columns=top_k_columns,
+        user=user,
+        allowed_tables=allowed_tables,
+        allowed_columns=allowed_columns,
+    )
