@@ -34,8 +34,16 @@ const config: Config = {
         DEFAULT: 'var(--color-mint)',
         deep: 'var(--color-mint-deep)',
       },
-      butter: 'var(--color-butter)',
-      rose: 'var(--color-rose)',
+      butter: {
+        DEFAULT: 'var(--color-butter)',
+        dark: 'var(--color-butter-dark)',
+      },
+      'butter-dark': 'var(--color-butter-dark)',
+      rose: {
+        DEFAULT: 'var(--color-rose)',
+        dark: 'var(--color-rose-dark)',
+      },
+      'rose-dark': 'var(--color-rose-dark)',
       flare: 'var(--color-flare)',
       warning: 'var(--color-warning)',
       danger: 'var(--color-danger)',

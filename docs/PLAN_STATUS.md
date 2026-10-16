@@ -28,7 +28,7 @@
 - [x] Prompt 25
 - [x] Prompt 26
 - [x] Prompt 27
-- [ ] Prompt 28
+- [x] Prompt 28
 - [ ] Prompt 29
 - [ ] Prompt 30
 - [ ] Prompt 31

@@ -16,7 +16,9 @@ html[data-theme="light"] {
   --color-mint: #C8EBD6;
   --color-mint-deep: #2E7D57;
   --color-butter: #FBE59B;
+  --color-butter-dark: #C28B1E;
   --color-rose: #F6C6D3;
+  --color-rose-dark: #C94A6E;
 
   /* Single Action Accent & Feedback */
   --color-flare: #FF5A36;
@@ -57,7 +59,9 @@ html[data-theme="dark"] {
   --color-mint: rgba(200, 235, 214, 0.18);
   --color-mint-deep: #4ADE80;
   --color-butter: rgba(251, 229, 155, 0.18);
+  --color-butter-dark: #F59E0B;
   --color-rose: rgba(246, 198, 211, 0.18);
+  --color-rose-dark: #FB7185;
 
   /* Single Action Accent & Feedback */
   --color-flare: #FF5A36;

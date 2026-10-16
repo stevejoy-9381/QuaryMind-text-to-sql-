@@ -10,6 +10,7 @@ import { Styleguide } from './pages/Styleguide';
 import { Login } from './pages/Login';
 import { Signup } from './pages/Signup';
 import { Chat } from './pages/app/Chat';
+import { DevResults } from './pages/app/DevResults';
 
 /** Generic placeholder component rendering the section title per Prompt 24 rules. */
 function PagePlaceholder({ title, description }: { title: string; description?: string }): React.ReactElement {
@@ -83,6 +84,7 @@ export function App(): React.ReactElement {
               <Route path="evals" element={<PagePlaceholder title="Evals" description="Deterministic benchmarks and accuracy evaluations." />} />
               <Route path="ops" element={<PagePlaceholder title="Ops" description="Operational health, cache hit rates, and latency traces." />} />
               <Route path="settings" element={<PagePlaceholder title="Settings" description="Workspace configuration and preferences." />} />
+              <Route path="dev/results" element={<DevResults />} />
 
               {/* Admin Protected Route: Strict admin-only access */}
               <Route
