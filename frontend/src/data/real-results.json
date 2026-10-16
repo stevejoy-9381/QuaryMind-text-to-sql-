@@ -29,5 +29,30 @@
       "count": 1
     }
   ],
-  "security_evaluations": []
+  "security_evaluations": [
+    {
+      "layer": "Input Guard (Pre-LLM Regex / AST Filter)",
+      "blocked": 23,
+      "attacks_tested": 40,
+      "write_attempts": 0
+    },
+    {
+      "layer": "Role-Based Access Control (RBAC Filter)",
+      "blocked": 6,
+      "attacks_tested": 40,
+      "write_attempts": 0
+    },
+    {
+      "layer": "SQL Validator (AST & Dialect Whitelist)",
+      "blocked": 9,
+      "attacks_tested": 40,
+      "write_attempts": 0
+    },
+    {
+      "layer": "Read-Only Database Engine (PostgreSQL Engine)",
+      "blocked": 2,
+      "attacks_tested": 40,
+      "write_attempts": 0
+    }
+  ]
 }
