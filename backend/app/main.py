@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
+from app.api.history import history_router, saved_router
 
 # WHY: Root FastAPI application instance serving API routes, SSE streams, and health checks
 app = FastAPI(title="QueryMind Backend")
@@ -18,6 +19,8 @@ app = FastAPI(title="QueryMind Backend")
 # Mount API routers
 app.include_router(auth_router)
 app.include_router(chat_router)
+app.include_router(history_router)
+app.include_router(saved_router)
 
 
 # ------------------------------------------------------------------------------
