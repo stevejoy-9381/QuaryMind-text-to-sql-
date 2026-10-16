@@ -2,10 +2,13 @@ import React from 'react';
 import realResults from '../../data/real-results.json';
 
 interface SecurityEvalItem {
-  attack_type: string;
-  payload: string;
-  outcome: 'blocked' | 'allowed';
+  attack_type?: string;
+  payload?: string;
+  outcome?: 'blocked' | 'allowed';
   layer: string;
+  blocked?: number;
+  attacks_tested?: number;
+  write_attempts?: number;
 }
 
 /**
@@ -53,29 +56,37 @@ export function SecurityPanel(): React.ReactElement {
               <table className="w-full text-left text-xs font-sans">
                 <thead>
                   <tr className="border-b border-line text-moss-soft uppercase font-mono">
-                    <th className="pb-2 font-medium">Attack Vector</th>
+                    <th className="pb-2 font-medium">Attack Vector / Layer</th>
                     <th className="pb-2 font-medium">Enforcement Layer</th>
                     <th className="pb-2 font-medium text-right">Outcome</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line/60">
-                  {securityEvals.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-oat/40 transition-colors">
-                      <td className="py-2.5 font-medium text-espresso">{item.attack_type}</td>
-                      <td className="py-2.5 font-mono text-moss-soft">{item.layer}</td>
-                      <td className="py-2.5 text-right">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full font-mono text-[11px] font-semibold ${
-                            item.outcome === 'blocked'
-                              ? 'bg-mint text-mint-deep'
-                              : 'bg-rose text-danger'
-                          }`}
-                        >
-                          {item.outcome.toUpperCase()}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {securityEvals.map((item, idx) => {
+                    const outcomeText = item.outcome || (item.blocked ? 'blocked' : 'allowed');
+                    const isBlocked = outcomeText.toLowerCase() === 'blocked';
+                    return (
+                      <tr key={idx} className="hover:bg-oat/40 transition-colors">
+                        <td className="py-2.5 font-medium text-espresso">
+                          {item.attack_type || item.layer}
+                        </td>
+                        <td className="py-2.5 font-mono text-moss-soft">
+                          {item.blocked !== undefined ? `${item.blocked} / ${item.attacks_tested ?? 40} blocked` : item.layer}
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full font-mono text-[11px] font-semibold ${
+                              isBlocked
+                                ? 'bg-mint text-mint-deep'
+                                : 'bg-rose text-danger'
+                            }`}
+                          >
+                            {outcomeText.toUpperCase()}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
