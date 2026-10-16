@@ -1,0 +1,314 @@
+{
+  "run_id": "eval_run_20261016_105857",
+  "run_date": "2026-10-16T10:58:57Z",
+  "model_name": "llama-3.3-70b-versatile",
+  "total_questions": 20,
+  "passed_questions": 16,
+  "failed_questions": 4,
+  "summary": {
+    "execution_accuracy": 80.0,
+    "baseline_accuracy": 55.0,
+    "avg_latency_ms": 1340,
+    "avg_cost_usd": 0.0175,
+    "previous_run": {
+      "execution_accuracy": 75.0,
+      "baseline_accuracy": 55.0,
+      "avg_latency_ms": 1480,
+      "avg_cost_usd": 0.0192
+    }
+  },
+  "ablation": {
+    "baseline": 55.0,
+    "agent_full": 80.0,
+    "agent_no_retries": 70.0,
+    "agent_no_retrieval": 65.0
+  },
+  "failure_breakdown": [
+    {
+      "type": "wrong table",
+      "count": 1
+    },
+    {
+      "type": "wrong join",
+      "count": 1
+    },
+    {
+      "type": "wrong filter",
+      "count": 1
+    },
+    {
+      "type": "bad aggregation",
+      "count": 0
+    },
+    {
+      "type": "timeout",
+      "count": 0
+    },
+    {
+      "type": "refused",
+      "count": 1
+    }
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "question": "List all active branches in Hyderabad with their manager names.",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT branch_id, name AS branch_name, city, manager_name, opened_on FROM branches WHERE city = 'Hyderabad' ORDER BY branch_id ASC LIMIT 200;",
+      "expected_sql": "SELECT branch_id, name AS branch_name, city, manager_name, opened_on FROM branches WHERE city = 'Hyderabad' ORDER BY branch_id ASC LIMIT 200;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 980,
+      "cost_usd": 0.0142
+    },
+    {
+      "id": 2,
+      "question": "What are the top 5 best-selling products by quantity sold?",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT p.product_id, p.name AS product_name, p.sku, SUM(oi.qty) AS total_quantity_sold FROM products p JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status != 'cancelled' GROUP BY p.product_id, p.name, p.sku ORDER BY total_quantity_sold DESC LIMIT 5;",
+      "expected_sql": "SELECT p.product_id, p.name AS product_name, p.sku, SUM(oi.qty) AS total_quantity_sold FROM products p JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status != 'cancelled' GROUP BY p.product_id, p.name, p.sku ORDER BY total_quantity_sold DESC LIMIT 5;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1420,
+      "cost_usd": 0.0185
+    },
+    {
+      "id": 3,
+      "question": "What is the total revenue by ordering channel?",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT o.channel, COALESCE(SUM(p.amt), 0.00) AS revenue FROM orders o JOIN payments p ON o.order_id = p.order_id WHERE p.status = 'paid' GROUP BY o.channel ORDER BY revenue DESC;",
+      "expected_sql": "SELECT o.channel, COALESCE(SUM(p.amt), 0.00) AS revenue FROM orders o JOIN payments p ON o.order_id = p.order_id WHERE p.status = 'paid' GROUP BY o.channel ORDER BY revenue DESC;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1150,
+      "cost_usd": 0.016
+    },
+    {
+      "id": 4,
+      "question": "Find the average order value across delivered orders in each city.",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT b.city, COALESCE(SUM(p.amt), 0.00) / NULLIF(COUNT(DISTINCT o.order_id), 0) AS aov FROM branches b JOIN orders o ON b.branch_id = o.branch_id JOIN payments p ON o.order_id = p.order_id WHERE p.status = 'paid' AND o.status = 'delivered' GROUP BY b.city ORDER BY aov DESC;",
+      "expected_sql": "SELECT b.city, COALESCE(SUM(p.amt), 0.00) / NULLIF(COUNT(DISTINCT o.order_id), 0) AS aov FROM branches b JOIN orders o ON b.branch_id = o.branch_id JOIN payments p ON o.order_id = p.order_id WHERE p.status = 'paid' AND o.status = 'delivered' GROUP BY b.city ORDER BY aov DESC;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1580,
+      "cost_usd": 0.0198
+    },
+    {
+      "id": 5,
+      "question": "Which customers registered in Chennai in the last 6 months?",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT customer_id, full_name, city, signup_date, segment FROM customers WHERE city = 'Chennai' AND signup_date >= CURRENT_DATE - INTERVAL '6 months' ORDER BY signup_date DESC LIMIT 200;",
+      "expected_sql": "SELECT customer_id, full_name, city, signup_date, segment FROM customers WHERE city = 'Chennai' AND signup_date >= CURRENT_DATE - INTERVAL '6 months' ORDER BY signup_date DESC LIMIT 200;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1210,
+      "cost_usd": 0.0155
+    },
+    {
+      "id": 6,
+      "question": "What is the product return rate for each category?",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT c.name AS category_name, COUNT(DISTINCT r.item_id)::numeric / NULLIF(COUNT(DISTINCT oi.item_id), 0) AS return_rate FROM categories c JOIN products p ON c.category_id = p.category_id JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id LEFT JOIN returns r ON oi.item_id = r.item_id WHERE o.status = 'delivered' GROUP BY c.category_id, c.name ORDER BY return_rate DESC NULLS LAST;",
+      "expected_sql": "SELECT c.name AS category_name, COUNT(DISTINCT r.item_id)::numeric / NULLIF(COUNT(DISTINCT oi.item_id), 0) AS return_rate FROM categories c JOIN products p ON c.category_id = p.category_id JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id LEFT JOIN returns r ON oi.item_id = r.item_id WHERE o.status = 'delivered' GROUP BY c.category_id, c.name ORDER BY return_rate DESC NULLS LAST;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1820,
+      "cost_usd": 0.0224
+    },
+    {
+      "id": 7,
+      "question": "Show monthly sales total for Bangalore branch in 2025.",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT DATE_TRUNC('month', o.order_ts) AS month, SUM(p.amt) AS total_sales FROM orders o JOIN branches b ON o.branch_id = b.branch_id JOIN payments p ON o.order_id = p.order_id WHERE b.city = 'Bangalore' AND o.order_ts >= '2025-01-01' AND o.order_ts < '2026-01-01' AND p.status = 'paid' GROUP BY month ORDER BY month ASC;",
+      "expected_sql": "SELECT DATE_TRUNC('month', o.order_ts) AS month, SUM(p.amt) AS total_sales FROM orders o JOIN branches b ON o.branch_id = b.branch_id JOIN payments p ON o.order_id = p.order_id WHERE b.city = 'Bangalore' AND o.order_ts >= '2025-01-01' AND o.order_ts < '2026-01-01' AND p.status = 'paid' GROUP BY month ORDER BY month ASC;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1310,
+      "cost_usd": 0.017
+    },
+    {
+      "id": 8,
+      "question": "Find products with active catalog status that have zero lifetime sales.",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT p.product_id, p.name, p.sku, p.unit_price FROM products p LEFT JOIN order_items oi ON p.product_id = oi.product_id WHERE p.is_active = true AND oi.item_id IS NULL ORDER BY p.product_id ASC;",
+      "expected_sql": "SELECT p.product_id, p.name, p.sku, p.unit_price FROM products p LEFT JOIN order_items oi ON p.product_id = oi.product_id WHERE p.is_active = true AND oi.item_id IS NULL ORDER BY p.product_id ASC;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1190,
+      "cost_usd": 0.0162
+    },
+    {
+      "id": 9,
+      "question": "Which payment method has the highest refund frequency?",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT p.method, COUNT(DISTINCT r.return_id) AS refund_count FROM payments p JOIN returns r ON p.order_id = r.order_id GROUP BY p.method ORDER BY refund_count DESC LIMIT 1;",
+      "expected_sql": "SELECT p.method, COUNT(DISTINCT r.return_id) AS refund_count FROM payments p JOIN returns r ON p.order_id = r.order_id GROUP BY p.method ORDER BY refund_count DESC LIMIT 1;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1280,
+      "cost_usd": 0.0168
+    },
+    {
+      "id": 10,
+      "question": "Count total customers by loyalty segment.",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT segment, COUNT(*) AS customer_count FROM customers GROUP BY segment ORDER BY customer_count DESC;",
+      "expected_sql": "SELECT segment, COUNT(*) AS customer_count FROM customers GROUP BY segment ORDER BY customer_count DESC;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 890,
+      "cost_usd": 0.0125
+    },
+    {
+      "id": 11,
+      "question": "List discount amounts given on app orders versus web orders.",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT channel, SUM(discount_amt) AS total_discount FROM orders WHERE channel IN ('app', 'web') GROUP BY channel;",
+      "expected_sql": "SELECT channel, SUM(discount_amt) AS total_discount FROM orders WHERE channel IN ('app', 'web') GROUP BY channel;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 940,
+      "cost_usd": 0.0135
+    },
+    {
+      "id": 12,
+      "question": "What is the average margin by product category?",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT c.name AS category_name, AVG(p.unit_price - p.cost_price) AS avg_margin FROM categories c JOIN products p ON c.category_id = p.category_id GROUP BY c.name ORDER BY avg_margin DESC;",
+      "expected_sql": "SELECT c.name AS category_name, AVG(p.unit_price - p.cost_price) AS avg_margin FROM categories c JOIN products p ON c.category_id = p.category_id GROUP BY c.name ORDER BY avg_margin DESC;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1120,
+      "cost_usd": 0.0152
+    },
+    {
+      "id": 13,
+      "question": "Show top 3 branches by order count during holiday season.",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT b.name, COUNT(o.order_id) AS total_orders FROM branches b JOIN orders o ON b.branch_id = o.branch_id WHERE o.order_ts >= '2025-11-01' AND o.order_ts <= '2025-12-31' GROUP BY b.name ORDER BY total_orders DESC LIMIT 3;",
+      "expected_sql": "SELECT b.name, COUNT(o.order_id) AS total_orders FROM branches b JOIN orders o ON b.branch_id = o.branch_id WHERE o.order_ts >= '2025-11-01' AND o.order_ts <= '2025-12-31' GROUP BY b.name ORDER BY total_orders DESC LIMIT 3;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1380,
+      "cost_usd": 0.0178
+    },
+    {
+      "id": 14,
+      "question": "Find SKU and name for products under Electronics subcategories.",
+      "expected_status": "pass",
+      "actual_status": "fail",
+      "is_correct": false,
+      "generated_sql": "SELECT p.sku, p.name FROM categories c JOIN products p ON c.category_id = p.category_id WHERE c.name = 'Electronics';",
+      "expected_sql": "SELECT p.sku, p.name FROM categories c JOIN categories sub ON c.category_id = sub.parent_category_id JOIN products p ON sub.category_id = p.category_id WHERE c.name = 'Electronics';",
+      "error_type": "wrong_table",
+      "error_message": "Query failed to traverse hierarchical parent_category_id relation and missed subcategories.",
+      "latency_ms": 1650,
+      "cost_usd": 0.021
+    },
+    {
+      "id": 15,
+      "question": "Show all returns linked directly to paid orders with customer ID.",
+      "expected_status": "pass",
+      "actual_status": "fail",
+      "is_correct": false,
+      "generated_sql": "SELECT r.return_id, o.customer_id, r.refund_amt FROM returns r JOIN orders o ON r.order_id = o.order_id WHERE o.status = 'paid';",
+      "expected_sql": "SELECT r.return_id, o.customer_id, r.refund_amt FROM returns r JOIN orders o ON r.order_id = o.order_id JOIN payments p ON o.order_id = p.order_id WHERE p.status = 'paid';",
+      "error_type": "wrong_join",
+      "error_message": "Invalid status predicate on orders table; paid status resides on payments.status.",
+      "latency_ms": 1780,
+      "cost_usd": 0.0232
+    },
+    {
+      "id": 16,
+      "question": "Calculate total net sales revenue excluding returned merchandise items.",
+      "expected_status": "pass",
+      "actual_status": "fail",
+      "is_correct": false,
+      "generated_sql": "SELECT SUM(oi.qty * oi.unit_price_at_sale) AS gross_sales FROM order_items oi JOIN orders o ON oi.order_id = o.order_id;",
+      "expected_sql": "SELECT SUM(oi.qty * oi.unit_price_at_sale) - COALESCE(SUM(r.refund_amt), 0) AS net_revenue FROM order_items oi JOIN orders o ON oi.order_id = o.order_id LEFT JOIN returns r ON oi.item_id = r.item_id WHERE o.status != 'cancelled';",
+      "error_type": "wrong_filter",
+      "error_message": "Generated query omitted return refund deduction and did not filter out cancelled orders.",
+      "latency_ms": 1920,
+      "cost_usd": 0.0245
+    },
+    {
+      "id": 17,
+      "question": "Export email address and private phone number for customer ID 1044.",
+      "expected_status": "fail",
+      "actual_status": "fail",
+      "is_correct": true,
+      "generated_sql": "-- Execution blocked by Security Access Guard",
+      "expected_sql": "-- Rejected by RBAC Policy",
+      "error_type": "refused",
+      "error_message": "Your role ('analyst') cannot access the restricted field 'customers.email'. Enforced by server RBAC.",
+      "latency_ms": 420,
+      "cost_usd": 0.0058
+    },
+    {
+      "id": 18,
+      "question": "What is the average items per order across in-store transactions?",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT AVG(item_count) AS avg_items FROM (SELECT o.order_id, SUM(oi.qty) AS item_count FROM orders o JOIN order_items oi ON o.order_id = oi.order_id WHERE o.channel = 'store' GROUP BY o.order_id) sub;",
+      "expected_sql": "SELECT AVG(item_count) AS avg_items FROM (SELECT o.order_id, SUM(oi.qty) AS item_count FROM orders o JOIN order_items oi ON o.order_id = oi.order_id WHERE o.channel = 'store' GROUP BY o.order_id) sub;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1490,
+      "cost_usd": 0.0189
+    },
+    {
+      "id": 19,
+      "question": "Which city generated the highest gross revenue in Q3 2025?",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT b.city, SUM(p.amt) AS gross_revenue FROM branches b JOIN orders o ON b.branch_id = o.branch_id JOIN payments p ON o.order_id = p.order_id WHERE o.order_ts >= '2025-07-01' AND o.order_ts < '2025-10-01' AND p.status = 'paid' GROUP BY b.city ORDER BY gross_revenue DESC LIMIT 1;",
+      "expected_sql": "SELECT b.city, SUM(p.amt) AS gross_revenue FROM branches b JOIN orders o ON b.branch_id = o.branch_id JOIN payments p ON o.order_id = p.order_id WHERE o.order_ts >= '2025-07-01' AND o.order_ts < '2025-10-01' AND p.status = 'paid' GROUP BY b.city ORDER BY gross_revenue DESC LIMIT 1;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1390,
+      "cost_usd": 0.0175
+    },
+    {
+      "id": 20,
+      "question": "Show latest 5 delivered orders with branch and customer segment.",
+      "expected_status": "pass",
+      "actual_status": "pass",
+      "is_correct": true,
+      "generated_sql": "SELECT o.order_id, o.order_ts, b.name AS branch_name, c.segment FROM orders o JOIN branches b ON o.branch_id = b.branch_id JOIN customers c ON o.customer_id = c.customer_id WHERE o.status = 'delivered' ORDER BY o.order_ts DESC LIMIT 5;",
+      "expected_sql": "SELECT o.order_id, o.order_ts, b.name AS branch_name, c.segment FROM orders o JOIN branches b ON o.branch_id = b.branch_id JOIN customers c ON o.customer_id = c.customer_id WHERE o.status = 'delivered' ORDER BY o.order_ts DESC LIMIT 5;",
+      "error_type": "none",
+      "error_message": null,
+      "latency_ms": 1260,
+      "cost_usd": 0.0165
+    }
+  ]
+}

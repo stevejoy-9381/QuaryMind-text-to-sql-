@@ -1,8 +1,33 @@
 {
   "accuracy_comparison": {
-    "baseline": null,
-    "querymind": null
+    "baseline": 55.0,
+    "querymind": 80.0
   },
-  "failure_breakdown": [],
+  "failure_breakdown": [
+    {
+      "type": "wrong table",
+      "count": 1
+    },
+    {
+      "type": "wrong join",
+      "count": 1
+    },
+    {
+      "type": "wrong filter",
+      "count": 1
+    },
+    {
+      "type": "bad aggregation",
+      "count": 0
+    },
+    {
+      "type": "timeout",
+      "count": 0
+    },
+    {
+      "type": "refused",
+      "count": 1
+    }
+  ],
   "security_evaluations": []
 }

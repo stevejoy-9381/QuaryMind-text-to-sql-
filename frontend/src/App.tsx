@@ -14,6 +14,7 @@ import { Chat } from './pages/app/Chat';
 import { History } from './pages/app/History';
 import { Saved } from './pages/app/Saved';
 import { Sources } from './pages/app/Sources';
+import { Evals } from './pages/app/Evals';
 import { Users } from './pages/app/admin/Users';
 import { DevResults } from './pages/app/DevResults';
 
@@ -96,7 +97,7 @@ export function App(): React.ReactElement {
                 <Route path="history" element={<History />} />
                 <Route path="saved" element={<Saved />} />
                 <Route path="sources" element={<Sources />} />
-                <Route path="evals" element={<PagePlaceholder title="Evals" description="Deterministic benchmarks and accuracy evaluations." />} />
+                <Route path="evals" element={<Evals />} />
                 <Route path="ops" element={<PagePlaceholder title="Ops" description="Operational health, cache hit rates, and latency traces." />} />
                 <Route path="settings" element={<PagePlaceholder title="Settings" description="Workspace configuration and preferences." />} />
                 <Route path="dev/results" element={<DevResults />} />
