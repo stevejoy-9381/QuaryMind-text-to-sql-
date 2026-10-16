@@ -142,6 +142,7 @@ class DataSourceResponse(BaseModel):
     is_demo: bool
     status: str
     can_query: bool
+    tables_count: Optional[int] = None
     created_at: datetime
     updated_at: datetime
 
@@ -158,6 +159,7 @@ class DataSourceDetail(BaseModel):
     is_demo: bool
     status: str
     can_query: bool
+    tables_count: Optional[int] = None
     schema_metadata: Optional[dict[str, Any]] = None
     draft_glossary: Optional[dict[str, Any]] = None
     created_at: datetime
@@ -176,6 +178,12 @@ class TestConnectionResponse(BaseModel):
 class GlossaryUpdateRequest(BaseModel):
     """Payload for updating draft glossary descriptions."""
     draft_glossary: dict[str, Any]
+
+
+class RawConnectionTestRequest(BaseModel):
+    """Payload for testing connection credentials before saving."""
+    connection_url: str = Field(..., min_length=10, description="Read-only PostgreSQL connection URL")
+    is_demo: bool = Field(False, description="Whether this is the internal demo database")
 
 
 # ------------------------------------------------------------------------------
@@ -260,6 +268,7 @@ def list_datasources(
     results: list[DataSourceResponse] = []
     for ds in items:
         can_query = ds.is_demo or (ds.status == "ready" and is_glossary_complete(ds.draft_glossary))
+        t_count = len(ds.schema_metadata.get("tables", {})) if ds.schema_metadata and isinstance(ds.schema_metadata, dict) and "tables" in ds.schema_metadata else 0
         results.append(
             DataSourceResponse(
                 id=ds.id,
@@ -270,6 +279,7 @@ def list_datasources(
                 is_demo=ds.is_demo,
                 status=ds.status,
                 can_query=can_query,
+                tables_count=t_count,
                 created_at=ds.created_at,
                 updated_at=ds.updated_at,
             )
@@ -367,6 +377,7 @@ def create_datasource(
     db.commit()
     db.refresh(ds)
 
+    t_count = len(ds.schema_metadata.get("tables", {})) if ds.schema_metadata and isinstance(ds.schema_metadata, dict) and "tables" in ds.schema_metadata else 0
     return DataSourceDetail(
         id=ds.id,
         name=ds.name,
@@ -376,6 +387,7 @@ def create_datasource(
         is_demo=ds.is_demo,
         status=ds.status,
         can_query=False,  # Admin must fill empty descriptions before querying
+        tables_count=t_count,
         schema_metadata=ds.schema_metadata,
         draft_glossary=ds.draft_glossary,
         created_at=ds.created_at,
@@ -470,6 +482,72 @@ def test_datasource_connection(
     )
 
 
+@router.post("/test-connection", response_model=TestConnectionResponse)
+def test_raw_datasource_connection(
+    payload: RawConnectionTestRequest,
+    current_user: UserResponse = Depends(get_current_user),
+) -> TestConnectionResponse:
+    """Test raw connection credentials before saving (Admin only)."""
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "FORBIDDEN",
+                "message": "Only administrators can test datasource connections.",
+                "hint": "Admin role required.",
+            },
+        )
+    parsed = parse_connection_url(payload.connection_url)
+    try:
+        validate_datasource_host(parsed["host"], is_demo=payload.is_demo, database_name=parsed["database"])
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "RESTRICTED_HOST",
+                "message": str(exc),
+                "hint": "Custom datasources cannot target internal or loopback IP ranges.",
+            },
+        ) from exc
+
+    start_time = time.perf_counter()
+    try:
+        with psycopg.connect(parsed["normalized_url"], connect_timeout=5) as conn:
+            verify_readonly_credentials(conn)
+            with conn.cursor() as cur:
+                cur.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")
+                tables_count = cur.fetchone()[0]
+                cur.execute("SELECT current_database();")
+                db_name = cur.fetchone()[0]
+    except psycopg.OperationalError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "CONNECTION_FAILED",
+                "message": f"Connection test failed: {exc}",
+                "hint": "Check database reachability, port, and credentials.",
+            },
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "WRITE_CAPABLE_CREDENTIALS_REJECTED",
+                "message": str(exc),
+                "hint": "Only read-only roles are allowed.",
+            },
+        ) from exc
+
+    latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
+    return TestConnectionResponse(
+        status="connected",
+        latency_ms=latency_ms,
+        read_only=True,
+        tables_count=tables_count,
+        database=db_name,
+    )
+
+
 # ------------------------------------------------------------------------------
 # 4. GET /datasources/{id}/schema
 # ------------------------------------------------------------------------------
@@ -493,6 +571,7 @@ def get_datasource_schema(
         )
 
     can_query = ds.is_demo or (ds.status == "ready" and is_glossary_complete(ds.draft_glossary))
+    t_count = len(ds.schema_metadata.get("tables", {})) if ds.schema_metadata and isinstance(ds.schema_metadata, dict) and "tables" in ds.schema_metadata else 0
     return DataSourceDetail(
         id=ds.id,
         name=ds.name,
@@ -502,6 +581,7 @@ def get_datasource_schema(
         is_demo=ds.is_demo,
         status=ds.status,
         can_query=can_query,
+        tables_count=t_count,
         schema_metadata=ds.schema_metadata,
         draft_glossary=ds.draft_glossary,
         created_at=ds.created_at,
@@ -554,6 +634,7 @@ def update_datasource_glossary(
     db.refresh(ds)
 
     can_query = ds.is_demo or (ds.status == "ready" and is_glossary_complete(ds.draft_glossary))
+    t_count = len(ds.schema_metadata.get("tables", {})) if ds.schema_metadata and isinstance(ds.schema_metadata, dict) and "tables" in ds.schema_metadata else 0
     return DataSourceDetail(
         id=ds.id,
         name=ds.name,
@@ -563,6 +644,7 @@ def update_datasource_glossary(
         is_demo=ds.is_demo,
         status=ds.status,
         can_query=can_query,
+        tables_count=t_count,
         schema_metadata=ds.schema_metadata,
         draft_glossary=ds.draft_glossary,
         created_at=ds.created_at,
