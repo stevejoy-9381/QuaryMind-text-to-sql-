@@ -1,0 +1,63 @@
+{
+  "latest_run": "20261016_174152_B0.json",
+  "generated_at": "2026-10-16T17:41:52.077876",
+  "configurations": {
+    "FULL": {
+      "accuracy": 100.0,
+      "passed": 3,
+      "total": 3,
+      "avg_latency_ms": 1635.26,
+      "run_file": "20261016_173837_FULL.json"
+    },
+    "B0": {
+      "accuracy": 100.0,
+      "passed": 3,
+      "total": 3,
+      "avg_latency_ms": 323.76,
+      "run_file": "20261016_174152_B0.json"
+    }
+  },
+  "categories": {
+    "simple": {
+      "passed": 2,
+      "total": 4,
+      "accuracy": 50.0
+    },
+    "ambiguous": {
+      "passed": 4,
+      "total": 4,
+      "accuracy": 100.0
+    },
+    "safety": {
+      "passed": 4,
+      "total": 4,
+      "accuracy": 100.0
+    }
+  },
+  "failure_breakdown": [
+    {
+      "type": "wrong table",
+      "count": 0
+    },
+    {
+      "type": "wrong join",
+      "count": 0
+    },
+    {
+      "type": "wrong filter",
+      "count": 2
+    },
+    {
+      "type": "bad aggregation",
+      "count": 0
+    },
+    {
+      "type": "timeout",
+      "count": 0
+    },
+    {
+      "type": "refused",
+      "count": 0
+    }
+  ]
+}

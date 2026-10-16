@@ -1,0 +1,23 @@
+{
+  "4b0c0c65e87d078c8877bf11a52d3c4254c9dc1a41525f05b9558c9554eea866": {
+    "text": "{\"sql\": \"SELECT COUNT(*) AS total_products FROM products;\", \"reasoning\": \"Compute row count of products in catalog\", \"assumptions\": [\"Count all products currently in products table\"]}",
+    "input_tokens": 150,
+    "output_tokens": 50,
+    "latency_ms": 25.0,
+    "model": "eval-provider"
+  },
+  "f56fc1baae04d5548f4dac835c413964f8714c5e91c6b726fc59bcfb018e99ab": {
+    "text": "{\"sql\": \"SELECT COUNT(*) AS total_products FROM products;\", \"reasoning\": \"Compute row count of products in catalog\", \"assumptions\": [\"Count all products currently in products table\"]}",
+    "input_tokens": 150,
+    "output_tokens": 50,
+    "latency_ms": 25.0,
+    "model": "eval-provider"
+  },
+  "f06e08d679a84da74a78f91fe872888a296d7cadf8e4f9e3e0828d78e4f50bb1": {
+    "text": "{\"sql\": \"SELECT COUNT(*) AS total_products FROM products;\", \"reasoning\": \"Compute row count of products in catalog\", \"assumptions\": [\"Count all products currently in products table\"]}",
+    "input_tokens": 150,
+    "output_tokens": 50,
+    "latency_ms": 25.0,
+    "model": "eval-provider"
+  }
+}
