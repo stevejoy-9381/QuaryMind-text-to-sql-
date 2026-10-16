@@ -1,0 +1,63 @@
+[
+  {
+    "id": "branch-revenue",
+    "tab_title": "Branch Revenue",
+    "question": "Which retail branches generated the highest revenue in Q3 2024?",
+    "sql": "SELECT b.name AS branch_name, SUM(p.amt) AS total_revenue\nFROM branches b\nJOIN orders o ON b.branch_id = o.branch_id\nJOIN payments p ON o.order_id = p.order_id\nWHERE o.order_ts >= '2024-07-01' AND o.order_ts < '2024-10-01'\n  AND p.status = 'SUCCESS'\nGROUP BY b.branch_id, b.name\nORDER BY total_revenue DESC\nLIMIT 5;",
+    "columns": ["branch_name", "total_revenue"],
+    "rows": [
+      ["Banjara Hills", 284500.50],
+      ["Indiranagar", 212300.00],
+      ["T. Nagar", 189450.75],
+      ["Koramangala", 164200.25],
+      ["Hitec City", 142100.00]
+    ],
+    "chart": {
+      "type": "bar",
+      "x_key": "branch_name",
+      "y_key": "total_revenue",
+      "unit": "INR"
+    },
+    "explanation": "Joined physical branches to confirmed customer orders and successful settlements for the Q3 calendar window (July–September 2024). Banjara Hills led store sales with ₹2,84,500."
+  },
+  {
+    "id": "category-margins",
+    "tab_title": "Category Margins",
+    "question": "What are our gross margins across top product categories?",
+    "sql": "SELECT c.name AS category_name,\n       ROUND(SUM(oi.qty * (oi.unit_price_at_sale - pr.cost_price)) / NULLIF(SUM(oi.qty * oi.unit_price_at_sale), 0) * 100, 1) AS gross_margin_pct\nFROM categories c\nJOIN products pr ON c.category_id = pr.category_id\nJOIN order_items oi ON pr.product_id = oi.product_id\nGROUP BY c.category_id, c.name\nORDER BY gross_margin_pct DESC\nLIMIT 5;",
+    "columns": ["category_name", "gross_margin_pct"],
+    "rows": [
+      ["Apparel & Textiles", 42.5],
+      ["Organic Groceries", 31.8],
+      ["Home Essentials", 28.4],
+      ["Packaged Foods", 22.1],
+      ["Electronics", 14.6]
+    ],
+    "chart": {
+      "type": "bar",
+      "x_key": "category_name",
+      "y_key": "gross_margin_pct",
+      "unit": "%"
+    },
+    "explanation": "Calculated gross margin percentages per product category using historical wholesale cost vs realized sale prices. Apparel achieved the highest margin at 42.5%."
+  },
+  {
+    "id": "channel-mix",
+    "tab_title": "Order Channels",
+    "question": "How is order volume distributed across store, web, and mobile app channels?",
+    "sql": "SELECT o.channel,\n       COUNT(*) AS order_count,\n       ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER (), 1) AS share_pct\nFROM orders o\nGROUP BY o.channel\nORDER BY order_count DESC;",
+    "columns": ["channel", "order_count", "share_pct"],
+    "rows": [
+      ["mobile_app", 4820, 52.4],
+      ["in_store", 2950, 32.1],
+      ["web", 1430, 15.5]
+    ],
+    "chart": {
+      "type": "bar",
+      "x_key": "channel",
+      "y_key": "share_pct",
+      "unit": "%"
+    },
+    "explanation": "Aggregated total fulfilled orders by acquisition channel. Mobile application orders drive the majority of volume at 52.4% share."
+  }
+]
