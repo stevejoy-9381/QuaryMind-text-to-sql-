@@ -15,6 +15,7 @@ import { History } from './pages/app/History';
 import { Saved } from './pages/app/Saved';
 import { Sources } from './pages/app/Sources';
 import { Evals } from './pages/app/Evals';
+import { Ops } from './pages/app/Ops';
 import { Users } from './pages/app/admin/Users';
 import { DevResults } from './pages/app/DevResults';
 
@@ -98,7 +99,14 @@ export function App(): React.ReactElement {
                 <Route path="saved" element={<Saved />} />
                 <Route path="sources" element={<Sources />} />
                 <Route path="evals" element={<Evals />} />
-                <Route path="ops" element={<PagePlaceholder title="Ops" description="Operational health, cache hit rates, and latency traces." />} />
+                <Route
+                  path="ops"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <Ops />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="settings" element={<PagePlaceholder title="Settings" description="Workspace configuration and preferences." />} />
                 <Route path="dev/results" element={<DevResults />} />
 

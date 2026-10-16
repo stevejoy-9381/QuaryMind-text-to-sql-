@@ -16,6 +16,7 @@ from app.api.export import router as export_router
 from app.api.feedback import router as feedback_router
 from app.api.history import history_router, saved_router
 from app.api.evals import router as evals_router
+from app.api.ops import router as ops_router
 
 # WHY: Root FastAPI application instance serving API routes, SSE streams, and health checks
 app = FastAPI(title="QueryMind Backend")
@@ -29,6 +30,7 @@ app.include_router(datasources_router)
 app.include_router(export_router)
 app.include_router(feedback_router)
 app.include_router(evals_router)
+app.include_router(ops_router)
 
 
 # ------------------------------------------------------------------------------
