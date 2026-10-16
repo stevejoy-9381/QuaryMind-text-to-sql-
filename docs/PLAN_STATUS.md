@@ -40,5 +40,5 @@
 - [x] Prompt 37
 - [x] Prompt 38
 - [x] Prompt 39
-- [ ] Prompt 40
+- [x] Prompt 40
 

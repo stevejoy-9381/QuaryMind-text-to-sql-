@@ -1,0 +1,1071 @@
+{
+  "unmentioned": [
+    ".env.example",
+    ".github/workflows/redteam.yml",
+    ".gitignore",
+    "Makefile",
+    "backend/Dockerfile",
+    "backend/alembic.ini",
+    "backend/alembic/README",
+    "backend/alembic/env.py",
+    "backend/alembic/script.py.mako",
+    "backend/alembic/versions/1c1cdb985db6_create_role_permissions.py",
+    "backend/alembic/versions/6c6f32b7ff29_create_conversations_messages_saved_.py",
+    "backend/alembic/versions/b1dc81e8fbc6_create_shared_reports.py",
+    "backend/alembic/versions/c4e5108f921a_create_datasources.py",
+    "backend/alembic/versions/d7f8209a123b_create_feedbacks.py",
+    "backend/alembic/versions/db17485787e7_create_roles_and_users.py",
+    "backend/app/__init__.py",
+    "backend/app/agent/__init__.py",
+    "backend/app/agent/faiss_cache/faiss_index.bin",
+    "backend/app/agent/faiss_cache/faiss_meta.json",
+    "backend/app/api/__init__.py",
+    "backend/app/api/feedback.py",
+    "backend/app/core/__init__.py",
+    "backend/app/data/latest_run.json",
+    "backend/app/db/__init__.py",
+    "backend/app/db/session.py",
+    "backend/app/evals/__init__.py",
+    "backend/app/evals/scoring.py",
+    "backend/app/observability/__init__.py",
+    "backend/app/security/__init__.py",
+    "backend/app/semantic/__init__.py",
+    "backend/entrypoint.sh",
+    "backend/tests/__init__.py",
+    "backend/tests/conftest.py",
+    "docker-compose.yml",
+    "docker/postgres/init-db.sh",
+    "evals/cache/llm_cache.json",
+    "evals/runs/20261016_173619_FULL.json",
+    "evals/runs/20261016_173729_FULL.json",
+    "evals/runs/20261016_173837_FULL.json",
+    "evals/runs/20261016_174152_B0.json",
+    "frontend/.gitignore",
+    "frontend/.oxlintrc.json",
+    "frontend/Dockerfile",
+    "frontend/README.md",
+    "frontend/index.html",
+    "frontend/nginx.conf",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/postcss.config.js",
+    "frontend/public/favicon.svg",
+    "frontend/public/icons.svg",
+    "frontend/src/App.css",
+    "frontend/src/App.tsx",
+    "frontend/src/assets/hero.png",
+    "frontend/src/assets/react.svg",
+    "frontend/src/assets/vite.svg",
+    "frontend/src/components/ThemeToggle.tsx",
+    "frontend/src/components/admin/AdminUsers.test.ts",
+    "frontend/src/components/admin/PermissionsMatrix.tsx",
+    "frontend/src/components/admin/RoleChangeModal.tsx",
+    "frontend/src/components/admin/RolePreview.tsx",
+    "frontend/src/components/admin/ServerEnforcedBanner.tsx",
+    "frontend/src/components/admin/UserTable.tsx",
+    "frontend/src/components/admin/constants.ts",
+    "frontend/src/components/admin/index.ts",
+    "frontend/src/components/admin/types.ts",
+    "frontend/src/components/chat/AnswerCard.tsx",
+    "frontend/src/components/chat/Chat.test.ts",
+    "frontend/src/components/chat/ClarifyCard.tsx",
+    "frontend/src/components/chat/Composer.tsx",
+    "frontend/src/components/chat/EmptyStateView.tsx",
+    "frontend/src/components/chat/ErrorCard.tsx",
+    "frontend/src/components/chat/StepperPills.tsx",
+    "frontend/src/components/chat/StepsDrawer.tsx",
+    "frontend/src/components/chat/index.ts",
+    "frontend/src/components/chat/types.ts",
+    "frontend/src/components/evals/AblationChart.tsx",
+    "frontend/src/components/evals/EvalQuestionsTable.tsx",
+    "frontend/src/components/evals/Evals.test.ts",
+    "frontend/src/components/evals/FailureTypeChart.tsx",
+    "frontend/src/components/evals/RunProgressModal.tsx",
+    "frontend/src/components/evals/StatCards.tsx",
+    "frontend/src/components/evals/index.ts",
+    "frontend/src/components/evals/types.ts",
+    "frontend/src/components/feedback/EdgeAccessibility.test.ts",
+    "frontend/src/components/feedback/ErrorBoundary.tsx",
+    "frontend/src/components/feedback/Skeleton.tsx",
+    "frontend/src/components/feedback/ToastContext.tsx",
+    "frontend/src/components/feedback/index.ts",
+    "frontend/src/components/landing/AnnouncementBar.tsx",
+    "frontend/src/components/landing/DemoSection.tsx",
+    "frontend/src/components/landing/FeaturesSection.tsx",
+    "frontend/src/components/landing/Footer.tsx",
+    "frontend/src/components/landing/Header.tsx",
+    "frontend/src/components/landing/HeroSection.tsx",
+    "frontend/src/components/landing/PhilosophySection.tsx",
+    "frontend/src/components/landing/RoasteryContrast.test.ts",
+    "frontend/src/components/layout/AppLayout.tsx",
+    "frontend/src/components/layout/Layout.test.ts",
+    "frontend/src/components/layout/ProtectedRoute.tsx",
+    "frontend/src/components/layout/PublicLayout.tsx",
+    "frontend/src/components/layout/Sidebar.tsx",
+    "frontend/src/components/layout/TopBar.tsx",
+    "frontend/src/components/result/ActionBar.tsx",
+    "frontend/src/components/result/AnswerCard.tsx",
+    "frontend/src/components/result/AssumptionsList.tsx",
+    "frontend/src/components/result/Result.test.ts",
+    "frontend/src/components/result/ResultChart.tsx",
+    "frontend/src/components/result/ResultTable.tsx",
+    "frontend/src/components/result/SqlPanel.tsx",
+    "frontend/src/components/result/StepsTrace.tsx",
+    "frontend/src/components/result/index.ts",
+    "frontend/src/components/result/types.ts",
+    "frontend/src/components/sources/AddDataSourceModal.tsx",
+    "frontend/src/components/sources/DataSourceCard.tsx",
+    "frontend/src/components/sources/SchemaExplorer.tsx",
+    "frontend/src/components/sources/index.ts",
+    "frontend/src/components/sources/types.ts",
+    "frontend/src/components/ui/Avatar.tsx",
+    "frontend/src/components/ui/Badge.tsx",
+    "frontend/src/components/ui/Button.tsx",
+    "frontend/src/components/ui/Card.tsx",
+    "frontend/src/components/ui/ChartCard.tsx",
+    "frontend/src/components/ui/CodeBlock.tsx",
+    "frontend/src/components/ui/DataTable.tsx",
+    "frontend/src/components/ui/EmptyState.tsx",
+    "frontend/src/components/ui/Input.tsx",
+    "frontend/src/components/ui/Modal.tsx",
+    "frontend/src/components/ui/Pill.tsx",
+    "frontend/src/components/ui/Select.tsx",
+    "frontend/src/components/ui/Skeleton.tsx",
+    "frontend/src/components/ui/Stepper.tsx",
+    "frontend/src/components/ui/Tabs.tsx",
+    "frontend/src/components/ui/Textarea.tsx",
+    "frontend/src/components/ui/Toast.tsx",
+    "frontend/src/components/ui/Tooltip.tsx",
+    "frontend/src/components/ui/index.ts",
+    "frontend/src/index.css",
+    "frontend/src/lib/auth.tsx",
+    "frontend/src/main.tsx",
+    "frontend/src/pages/ErrorPage.tsx",
+    "frontend/src/pages/LandingPage.tsx",
+    "frontend/src/pages/Login.tsx",
+    "frontend/src/pages/NotFound.tsx",
+    "frontend/src/pages/Signup.tsx",
+    "frontend/src/pages/Styleguide.tsx",
+    "frontend/src/pages/app/DevResults.tsx",
+    "frontend/src/pages/app/History.tsx",
+    "frontend/src/pages/app/HistorySaved.test.ts",
+    "frontend/src/pages/app/Saved.tsx",
+    "frontend/src/pages/app/Sources.test.ts",
+    "frontend/src/pages/landing/ArchitectureStrip.tsx",
+    "frontend/src/pages/landing/EvaluationPanel.tsx",
+    "frontend/src/pages/landing/FaqAccordion.tsx",
+    "frontend/src/pages/landing/FeatureGrid.tsx",
+    "frontend/src/pages/landing/FinalCta.tsx",
+    "frontend/src/pages/landing/Hero.tsx",
+    "frontend/src/pages/landing/HowItWorks.tsx",
+    "frontend/src/pages/landing/LandingFooter.tsx",
+    "frontend/src/pages/landing/LiveExamples.tsx",
+    "frontend/src/pages/landing/NavBar.tsx",
+    "frontend/src/pages/landing/ProblemPanel.tsx",
+    "frontend/src/pages/landing/SafetyStrip.tsx",
+    "frontend/src/pages/landing/ScrollReveal.tsx",
+    "frontend/src/pages/landing/SecurityPanel.tsx",
+    "frontend/src/styles/tokens.test.ts",
+    "frontend/tailwind.config.ts",
+    "frontend/tsconfig.app.json",
+    "frontend/tsconfig.json",
+    "frontend/tsconfig.node.json",
+    "frontend/vite.config.ts",
+    "frontend/vite.config.ts.timestamp-1791988405724-e90f442688088.mjs",
+    "scripts/verify_percentages.py"
+  ],
+  "hex_map": {
+    "frontend\\src\\components\\chat\\AnswerCard.tsx": [
+      [
+        191,
+        "#e6e1d8",
+        "<CartesianGrid strokeDasharray=\"3 3\" stroke=\"#e6e1d8\" />"
+      ],
+      [
+        192,
+        "#737067",
+        "<XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#737067' }} />"
+      ],
+      [
+        193,
+        "#737067",
+        "<YAxis tick={{ fontSize: 11, fill: '#737067' }} />"
+      ],
+      [
+        196,
+        "#fffdf9",
+        "backgroundColor: '#fffdf9',"
+      ],
+      [
+        197,
+        "#dedad0",
+        "borderColor: '#dedad0',"
+      ],
+      [
+        205,
+        "#574c3e",
+        "stroke=\"#574c3e\""
+      ],
+      [
+        207,
+        "#574c3e",
+        "dot={{ r: 3, fill: '#574c3e' }}"
+      ],
+      [
+        212,
+        "#e6e1d8",
+        "<CartesianGrid strokeDasharray=\"3 3\" stroke=\"#e6e1d8\" />"
+      ],
+      [
+        213,
+        "#737067",
+        "<XAxis dataKey={xKey} tick={{ fontSize: 11, fill: '#737067' }} />"
+      ],
+      [
+        214,
+        "#737067",
+        "<YAxis tick={{ fontSize: 11, fill: '#737067' }} />"
+      ],
+      [
+        217,
+        "#fffdf9",
+        "backgroundColor: '#fffdf9',"
+      ],
+      [
+        218,
+        "#dedad0",
+        "borderColor: '#dedad0',"
+      ],
+      [
+        223,
+        "#b29ee8",
+        "<Bar dataKey={yKey} fill=\"#b29ee8\" radius={[4, 4, 0, 0]} />"
+      ]
+    ],
+    "frontend\\src\\components\\evals\\AblationChart.tsx": [
+      [
+        64,
+        "#c4823f",
+        "color: '#c4823f', // Caramel"
+      ],
+      [
+        71,
+        "#7b8f9e",
+        "color: '#7b8f9e', // Steel / Slate"
+      ],
+      [
+        78,
+        "#8b6fb5",
+        "color: '#8b6fb5', // Lilac deep"
+      ],
+      [
+        85,
+        "#2d7a5b",
+        "color: '#2d7a5b', // Mint deep"
+      ],
+      [
+        101,
+        "#c4823f",
+        "<span className=\"w-3 h-3 rounded bg-[#c4823f]\" /> Baseline"
+      ],
+      [
+        104,
+        "#2d7a5b",
+        "<span className=\"w-3 h-3 rounded bg-[#2d7a5b]\" /> Full Agent"
+      ],
+      [
+        112,
+        "#e4e2dd",
+        "<CartesianGrid strokeDasharray=\"3 3\" vertical={false} stroke=\"#e4e2dd\" />"
+      ],
+      [
+        116,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        117,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 12, fontFamily: 'DM Sans, sans-serif' }}"
+      ],
+      [
+        122,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        123,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}"
+      ]
+    ],
+    "frontend\\src\\components\\evals\\FailureTypeChart.tsx": [
+      [
+        20,
+        "#d9534f",
+        "'wrong table': '#d9534f',"
+      ],
+      [
+        21,
+        "#e07a5f",
+        "'wrong join': '#e07a5f',"
+      ],
+      [
+        22,
+        "#e9a150",
+        "'wrong filter': '#e9a150',"
+      ],
+      [
+        23,
+        "#738290",
+        "'bad aggregation': '#738290',"
+      ],
+      [
+        24,
+        "#9b5de5",
+        "'timeout': '#9b5de5',"
+      ],
+      [
+        25,
+        "#3d5a80",
+        "'refused': '#3d5a80',"
+      ],
+      [
+        44,
+        "#d9534f",
+        "color: FAILURE_COLORS[f.type.toLowerCase()] || '#d9534f',"
+      ],
+      [
+        86,
+        "#d9534f",
+        "backgroundColor: FAILURE_COLORS[f.type.toLowerCase()] || '#d9534f',"
+      ],
+      [
+        98,
+        "#e4e2dd",
+        "<CartesianGrid strokeDasharray=\"3 3\" vertical={false} stroke=\"#e4e2dd\" />"
+      ],
+      [
+        102,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        103,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 11, fontFamily: 'DM Sans, sans-serif' }}"
+      ],
+      [
+        108,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        109,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}"
+      ],
+      [
+        114,
+        "#fbfaf8",
+        "backgroundColor: '#fbfaf8',"
+      ],
+      [
+        115,
+        "#e4e2dd",
+        "borderColor: '#e4e2dd',"
+      ]
+    ],
+    "frontend\\src\\components\\result\\Result.test.ts": [
+      [
+        22,
+        "#6C4FD1",
+        "expect(SERIES_COLORS[0]).toBe('#6C4FD1'); // lilac-deep"
+      ],
+      [
+        23,
+        "#2E7D57",
+        "expect(SERIES_COLORS[1]).toBe('#2E7D57'); // mint-deep"
+      ],
+      [
+        24,
+        "#FF5A36",
+        "expect(SERIES_COLORS[2]).toBe('#FF5A36'); // flare"
+      ],
+      [
+        25,
+        "#C28B1E",
+        "expect(SERIES_COLORS[3]).toBe('#C28B1E'); // butter-dark"
+      ],
+      [
+        26,
+        "#C94A6E",
+        "expect(SERIES_COLORS[4]).toBe('#C94A6E'); // rose-dark"
+      ]
+    ],
+    "frontend\\src\\components\\result\\ResultChart.tsx": [
+      [
+        33,
+        "#6C4FD1",
+        "* 1. lilac-deep (#6C4FD1)"
+      ],
+      [
+        34,
+        "#2E7D57",
+        "* 2. mint-deep (#2E7D57)"
+      ],
+      [
+        35,
+        "#FF5A36",
+        "* 3. flare (#FF5A36)"
+      ],
+      [
+        36,
+        "#C28B1E",
+        "* 4. butter-dark (#C28B1E)"
+      ],
+      [
+        37,
+        "#C94A6E",
+        "* 5. rose-dark (#C94A6E)"
+      ],
+      [
+        40,
+        "#6C4FD1",
+        "'#6C4FD1', // lilac-deep"
+      ],
+      [
+        41,
+        "#2E7D57",
+        "'#2E7D57', // mint-deep"
+      ],
+      [
+        42,
+        "#FF5A36",
+        "'#FF5A36', // flare"
+      ],
+      [
+        43,
+        "#C28B1E",
+        "'#C28B1E', // butter-dark"
+      ],
+      [
+        44,
+        "#C94A6E",
+        "'#C94A6E', // rose-dark"
+      ],
+      [
+        176,
+        "#e2d9c6",
+        "<CartesianGrid strokeDasharray=\"3 3\" stroke=\"#e2d9c6\" opacity={0.6} />"
+      ],
+      [
+        179,
+        "#5b6b61",
+        "tick={{ fontSize: 11, fill: '#5b6b61' }}"
+      ],
+      [
+        182,
+        "#5b6b61",
+        "? { value: spec.xLabel, position: 'insideBottom', offset: -10, fill: '#5b6b61', fontSize: 11 }"
+      ],
+      [
+        187,
+        "#5b6b61",
+        "tick={{ fontSize: 11, fill: '#5b6b61' }}"
+      ],
+      [
+        191,
+        "#5b6b61",
+        "? { value: spec.yLabel, angle: -90, position: 'insideLeft', fill: '#5b6b61', fontSize: 11 }"
+      ],
+      [
+        233,
+        "#e2d9c6",
+        "<CartesianGrid strokeDasharray=\"3 3\" stroke=\"#e2d9c6\" opacity={0.6} />"
+      ],
+      [
+        238,
+        "#5b6b61",
+        "tick={{ fontSize: 11, fill: '#5b6b61' }}"
+      ],
+      [
+        245,
+        "#5b6b61",
+        "tick={{ fontSize: 11, fill: '#5b6b61' }}"
+      ],
+      [
+        258,
+        "#e2d9c6",
+        "<CartesianGrid strokeDasharray=\"3 3\" stroke=\"#e2d9c6\" opacity={0.6} />"
+      ],
+      [
+        261,
+        "#5b6b61",
+        "tick={{ fontSize: 11, fill: '#5b6b61' }}"
+      ],
+      [
+        264,
+        "#5b6b61",
+        "? { value: spec.xLabel, position: 'insideBottom', offset: -10, fill: '#5b6b61', fontSize: 11 }"
+      ],
+      [
+        269,
+        "#5b6b61",
+        "tick={{ fontSize: 11, fill: '#5b6b61' }}"
+      ],
+      [
+        273,
+        "#5b6b61",
+        "? { value: spec.yLabel, angle: -90, position: 'insideLeft', fill: '#5b6b61', fontSize: 11 }"
+      ]
+    ],
+    "frontend\\src\\pages\\Styleguide.tsx": [
+      [
+        91,
+        "#F4EEE2",
+        "{ name: 'oat', hex: '#F4EEE2', desc: 'Page background', bgClass: 'bg-oat', border: true },"
+      ],
+      [
+        92,
+        "#FFFAF0",
+        "{ name: 'paper', hex: '#FFFAF0', desc: 'Cards and panels', bgClass: 'bg-paper', border: true },"
+      ],
+      [
+        93,
+        "#1D2A23",
+        "{ name: 'moss-ink', hex: '#1D2A23', desc: 'Primary text / ink', bgClass: 'bg-moss-ink', lightText: true },"
+      ],
+      [
+        94,
+        "#5B6B61",
+        "{ name: 'moss-soft', hex: '#5B6B61', desc: 'Secondary text', bgClass: 'bg-moss-soft', lightText: true },"
+      ],
+      [
+        95,
+        "#E2D9C6",
+        "{ name: 'line', hex: '#E2D9C6', desc: 'Borders & dividers', bgClass: 'bg-line', border: true },"
+      ],
+      [
+        96,
+        "#D8CBF4",
+        "{ name: 'lilac', hex: '#D8CBF4', desc: 'AI and agent block', bgClass: 'bg-lilac' },"
+      ],
+      [
+        97,
+        "#6C4FD1",
+        "{ name: 'lilac-deep', hex: '#6C4FD1', desc: 'Links & focus ring', bgClass: 'bg-lilac-deep', lightText: true },"
+      ],
+      [
+        98,
+        "#FFCFB3",
+        "{ name: 'peach', hex: '#FFCFB3', desc: 'History and saved block', bgClass: 'bg-peach' },"
+      ],
+      [
+        99,
+        "#C8EBD6",
+        "{ name: 'mint', hex: '#C8EBD6', desc: 'Data and success block', bgClass: 'bg-mint' },"
+      ],
+      [
+        100,
+        "#2E7D57",
+        "{ name: 'mint-deep', hex: '#2E7D57', desc: 'Success deep accent', bgClass: 'bg-mint-deep', lightText: true },"
+      ],
+      [
+        101,
+        "#FBE59B",
+        "{ name: 'butter', hex: '#FBE59B', desc: 'Evals & metrics block', bgClass: 'bg-butter' },"
+      ],
+      [
+        102,
+        "#F6C6D3",
+        "{ name: 'rose', hex: '#F6C6D3', desc: 'Security & roles block', bgClass: 'bg-rose' },"
+      ],
+      [
+        103,
+        "#FF5A36",
+        "{ name: 'flare', hex: '#FF5A36', desc: 'The ONE sharp CTA accent', bgClass: 'bg-flare', lightText: true },"
+      ],
+      [
+        104,
+        "#B7791F",
+        "{ name: 'warning', hex: '#B7791F', desc: 'Warning alert state', bgClass: 'bg-warning', lightText: true },"
+      ],
+      [
+        105,
+        "#C03A28",
+        "{ name: 'danger', hex: '#C03A28', desc: 'Danger alert state', bgClass: 'bg-danger', lightText: true },"
+      ],
+      [
+        109,
+        "#111815",
+        "{ name: 'night', hex: '#111815', desc: 'Night background', bgClass: 'bg-night', lightText: true },"
+      ],
+      [
+        110,
+        "#1A2420",
+        "{ name: 'night-card', hex: '#1A2420', desc: 'Night card surface', bgClass: 'bg-night-card', lightText: true },"
+      ],
+      [
+        111,
+        "#2B3832",
+        "{ name: 'night-line', hex: '#2B3832', desc: 'Night border divider', bgClass: 'bg-night-line', lightText: true },"
+      ],
+      [
+        112,
+        "#F1ECDF",
+        "{ name: 'night-text', hex: '#F1ECDF', desc: 'Night primary text', bgClass: 'bg-night-text', border: true },"
+      ],
+      [
+        113,
+        "#A3B0A8",
+        "{ name: 'night-soft', hex: '#A3B0A8', desc: 'Night secondary text', bgClass: 'bg-night-soft', lightText: true },"
+      ],
+      [
+        146,
+        "#1D2A23",
+        "<span className=\"text-xs text-moss-soft\">moss-ink (#1D2A23) on oat (#F4EEE2)</span>"
+      ],
+      [
+        146,
+        "#F4EEE2",
+        "<span className=\"text-xs text-moss-soft\">moss-ink (#1D2A23) on oat (#F4EEE2)</span>"
+      ],
+      [
+        151,
+        "#5B6B61",
+        "<span className=\"text-xs text-moss-soft\">moss-soft (#5B6B61) on oat (#F4EEE2)</span>"
+      ],
+      [
+        151,
+        "#F4EEE2",
+        "<span className=\"text-xs text-moss-soft\">moss-soft (#5B6B61) on oat (#F4EEE2)</span>"
+      ],
+      [
+        156,
+        "#F1ECDF",
+        "<span className=\"text-xs text-moss-soft\">night-text (#F1ECDF) on night (#111815)</span>"
+      ],
+      [
+        156,
+        "#111815",
+        "<span className=\"text-xs text-moss-soft\">night-text (#F1ECDF) on night (#111815)</span>"
+      ],
+      [
+        161,
+        "#A3B0A8",
+        "<span className=\"text-xs text-moss-soft\">night-soft (#A3B0A8) on night (#111815)</span>"
+      ],
+      [
+        161,
+        "#111815",
+        "<span className=\"text-xs text-moss-soft\">night-soft (#A3B0A8) on night (#111815)</span>"
+      ]
+    ],
+    "frontend\\src\\pages\\app\\Ops.tsx": [
+      [
+        84,
+        "#2d7a5b",
+        "sql_db: '#2d7a5b', // Mint deep"
+      ],
+      [
+        85,
+        "#d48b38",
+        "semantic_cache: '#d48b38', // Caramel"
+      ],
+      [
+        86,
+        "#8b6fb5",
+        "rag_clarify: '#8b6fb5', // Lilac"
+      ],
+      [
+        87,
+        "#d9534f",
+        "security_guard: '#d9534f', // Rose"
+      ],
+      [
+        277,
+        "#e4e2dd",
+        "<CartesianGrid strokeDasharray=\"3 3\" vertical={false} stroke=\"#e4e2dd\" />"
+      ],
+      [
+        281,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        282,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 10, fontFamily: 'DM Sans, sans-serif' }}"
+      ],
+      [
+        287,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        288,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 10, fontFamily: 'JetBrains Mono, monospace' }}"
+      ],
+      [
+        292,
+        "#fbfaf8",
+        "backgroundColor: '#fbfaf8',"
+      ],
+      [
+        293,
+        "#e4e2dd",
+        "borderColor: '#e4e2dd',"
+      ],
+      [
+        303,
+        "#2d7a5b",
+        "stroke=\"#2d7a5b\""
+      ],
+      [
+        305,
+        "#2d7a5b",
+        "dot={{ r: 3, fill: '#2d7a5b' }}"
+      ],
+      [
+        321,
+        "#e4e2dd",
+        "<CartesianGrid strokeDasharray=\"3 3\" vertical={false} stroke=\"#e4e2dd\" />"
+      ],
+      [
+        325,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        326,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 10, fontFamily: 'DM Sans, sans-serif' }}"
+      ],
+      [
+        330,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        331,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 10, fontFamily: 'JetBrains Mono, monospace' }}"
+      ],
+      [
+        337,
+        "#fbfaf8",
+        "backgroundColor: '#fbfaf8',"
+      ],
+      [
+        338,
+        "#e4e2dd",
+        "borderColor: '#e4e2dd',"
+      ],
+      [
+        346,
+        "#2d7a5b",
+        "<Cell key={entry.route_type} fill={ROUTE_COLORS[entry.route_type] || '#2d7a5b'} />"
+      ],
+      [
+        363,
+        "#e4e2dd",
+        "<CartesianGrid strokeDasharray=\"3 3\" vertical={false} stroke=\"#e4e2dd\" />"
+      ],
+      [
+        367,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        368,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 10, fontFamily: 'DM Sans, sans-serif' }}"
+      ],
+      [
+        373,
+        "#e4e2dd",
+        "axisLine={{ stroke: '#e4e2dd' }}"
+      ],
+      [
+        374,
+        "#6c7766",
+        "tick={{ fill: '#6c7766', fontSize: 10, fontFamily: 'JetBrains Mono, monospace' }}"
+      ],
+      [
+        379,
+        "#fbfaf8",
+        "backgroundColor: '#fbfaf8',"
+      ],
+      [
+        380,
+        "#e4e2dd",
+        "borderColor: '#e4e2dd',"
+      ],
+      [
+        386,
+        "#8b6fb5",
+        "<Bar dataKey=\"count\" fill=\"#8b6fb5\" radius={[6, 6, 0, 0]} />"
+      ]
+    ],
+    "frontend\\src\\styles\\tokens.css": [
+      [
+        6,
+        "#F4EEE2",
+        "--color-oat: #F4EEE2;"
+      ],
+      [
+        7,
+        "#FFFAF0",
+        "--color-paper: #FFFAF0;"
+      ],
+      [
+        8,
+        "#1D2A23",
+        "--color-moss-ink: #1D2A23;"
+      ],
+      [
+        9,
+        "#5B6B61",
+        "--color-moss-soft: #5B6B61;"
+      ],
+      [
+        10,
+        "#E2D9C6",
+        "--color-line: #E2D9C6;"
+      ],
+      [
+        13,
+        "#D8CBF4",
+        "--color-lilac: #D8CBF4;"
+      ],
+      [
+        14,
+        "#6C4FD1",
+        "--color-lilac-deep: #6C4FD1;"
+      ],
+      [
+        15,
+        "#FFCFB3",
+        "--color-peach: #FFCFB3;"
+      ],
+      [
+        16,
+        "#C8EBD6",
+        "--color-mint: #C8EBD6;"
+      ],
+      [
+        17,
+        "#2E7D57",
+        "--color-mint-deep: #2E7D57;"
+      ],
+      [
+        18,
+        "#FBE59B",
+        "--color-butter: #FBE59B;"
+      ],
+      [
+        19,
+        "#C28B1E",
+        "--color-butter-dark: #C28B1E;"
+      ],
+      [
+        20,
+        "#F6C6D3",
+        "--color-rose: #F6C6D3;"
+      ],
+      [
+        21,
+        "#C94A6E",
+        "--color-rose-dark: #C94A6E;"
+      ],
+      [
+        24,
+        "#FF5A36",
+        "--color-flare: #FF5A36;"
+      ],
+      [
+        25,
+        "#B7791F",
+        "--color-warning: #B7791F;"
+      ],
+      [
+        26,
+        "#C03A28",
+        "--color-danger: #C03A28;"
+      ],
+      [
+        42,
+        "#111815",
+        "--color-night: #111815;"
+      ],
+      [
+        43,
+        "#1A2420",
+        "--color-night-card: #1A2420;"
+      ],
+      [
+        44,
+        "#2B3832",
+        "--color-night-line: #2B3832;"
+      ],
+      [
+        45,
+        "#F1ECDF",
+        "--color-night-text: #F1ECDF;"
+      ],
+      [
+        46,
+        "#A3B0A8",
+        "--color-night-soft: #A3B0A8;"
+      ],
+      [
+        49,
+        "#111815",
+        "--color-oat: #111815;"
+      ],
+      [
+        50,
+        "#1A2420",
+        "--color-paper: #1A2420;"
+      ],
+      [
+        51,
+        "#F1ECDF",
+        "--color-moss-ink: #F1ECDF;"
+      ],
+      [
+        52,
+        "#A3B0A8",
+        "--color-moss-soft: #A3B0A8;"
+      ],
+      [
+        53,
+        "#2B3832",
+        "--color-line: #2B3832;"
+      ],
+      [
+        57,
+        "#9D84F7",
+        "--color-lilac-deep: #9D84F7;"
+      ],
+      [
+        60,
+        "#4ADE80",
+        "--color-mint-deep: #4ADE80;"
+      ],
+      [
+        62,
+        "#F59E0B",
+        "--color-butter-dark: #F59E0B;"
+      ],
+      [
+        64,
+        "#FB7185",
+        "--color-rose-dark: #FB7185;"
+      ],
+      [
+        67,
+        "#FF5A36",
+        "--color-flare: #FF5A36;"
+      ],
+      [
+        68,
+        "#D8982D",
+        "--color-warning: #D8982D;"
+      ],
+      [
+        69,
+        "#E0523D",
+        "--color-danger: #E0523D;"
+      ],
+      [
+        72,
+        "#111815",
+        "--color-bg: #111815;"
+      ],
+      [
+        73,
+        "#1A2420",
+        "--color-surface: #1A2420;"
+      ],
+      [
+        74,
+        "#141C18",
+        "--color-surface-soft: #141C18;"
+      ],
+      [
+        75,
+        "#2B3832",
+        "--color-border: #2B3832;"
+      ],
+      [
+        76,
+        "#F1ECDF",
+        "--color-text: #F1ECDF;"
+      ],
+      [
+        77,
+        "#A3B0A8",
+        "--color-text-muted: #A3B0A8;"
+      ]
+    ],
+    "frontend\\src\\styles\\tokens.test.ts": [
+      [
+        29,
+        "#1D2A23",
+        "const ratio = contrastRatio('#1D2A23', '#F4EEE2');"
+      ],
+      [
+        29,
+        "#F4EEE2",
+        "const ratio = contrastRatio('#1D2A23', '#F4EEE2');"
+      ],
+      [
+        35,
+        "#5B6B61",
+        "const ratio = contrastRatio('#5B6B61', '#F4EEE2');"
+      ],
+      [
+        35,
+        "#F4EEE2",
+        "const ratio = contrastRatio('#5B6B61', '#F4EEE2');"
+      ],
+      [
+        41,
+        "#F1ECDF",
+        "const ratio = contrastRatio('#F1ECDF', '#111815');"
+      ],
+      [
+        41,
+        "#111815",
+        "const ratio = contrastRatio('#F1ECDF', '#111815');"
+      ],
+      [
+        47,
+        "#A3B0A8",
+        "const ratio = contrastRatio('#A3B0A8', '#111815');"
+      ],
+      [
+        47,
+        "#111815",
+        "const ratio = contrastRatio('#A3B0A8', '#111815');"
+      ]
+    ]
+  },
+  "tw_map": {
+    "frontend\\src\\components\\feedback\\EdgeAccessibility.test.ts": [
+      [
+        209,
+        "text-red-500",
+        "expect(code).not.toContain('text-red-500');"
+      ],
+      [
+        210,
+        "bg-blue-500",
+        "expect(code).not.toContain('bg-blue-500');"
+      ]
+    ]
+  }
+}
