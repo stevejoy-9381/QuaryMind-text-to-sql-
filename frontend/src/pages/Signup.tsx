@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth, User } from '../lib/auth';
+import { useAuth, type User } from '../lib/auth';
 import { apiPost, ApiError } from '../lib/api';
 
 interface SignupResponse {

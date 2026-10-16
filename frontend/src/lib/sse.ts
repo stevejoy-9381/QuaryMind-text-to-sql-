@@ -1,7 +1,7 @@
 /**
  * Server-Sent Events (SSE) reader for streaming QueryMind agent runs.
  *
- * Consumes the streaming response from POST /chat/query using fetch and
+ * Consumes the streaming response from POST /chat/query and POST /chat/clarify using fetch and
  * ReadableStream, yielding typed AgentEvent objects with abort support.
  */
 
@@ -29,45 +29,11 @@ export interface StreamQueryOptions {
 }
 
 /**
- * Async generator that posts a natural language query and streams AgentEvents in real-time.
- *
- * @param question - The user question to evaluate.
- * @param options - Optional conversation ID, abort signal, and in-memory auth token.
+ * Internal generator that decodes SSE text chunks from a fetch Response body into AgentEvent objects.
  */
-export async function* streamChatQuery(
-  question: string,
-  options: StreamQueryOptions = {}
+async function* consumeEventStream(
+  response: Response
 ): AsyncGenerator<AgentEvent, void, unknown> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'text/event-stream',
-  };
-
-  if (options.token) {
-    headers.Authorization = `Bearer ${options.token}`;
-  }
-
-  const response = await fetch('/chat/query', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      question,
-      conversation_id: options.conversationId,
-    }),
-    signal: options.signal,
-  });
-
-  if (!response.ok) {
-    let errorDetail = response.statusText;
-    try {
-      const json = await response.json();
-      errorDetail = json.detail?.message || json.message || errorDetail;
-    } catch {
-      // Use statusText fallback
-    }
-    throw new Error(`SSE stream initiation failed (${response.status}): ${errorDetail}`);
-  }
-
   if (!response.body) {
     throw new Error('Response body is null or does not support ReadableStream.');
   }
@@ -125,4 +91,100 @@ export async function* streamChatQuery(
   } finally {
     reader.releaseLock();
   }
+}
+
+/**
+ * Async generator that posts a natural language query and streams AgentEvents in real-time.
+ *
+ * @param question - The user question to evaluate.
+ * @param options - Optional conversation ID, abort signal, and in-memory auth token.
+ */
+export async function* streamChatQuery(
+  question: string,
+  options: StreamQueryOptions = {}
+): AsyncGenerator<AgentEvent, void, unknown> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream',
+  };
+
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`;
+  }
+
+  const response = await fetch('/chat/query', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      question,
+      conversation_id: options.conversationId,
+    }),
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    let errorDetail = response.statusText;
+    let errorObj: any = null;
+    try {
+      const json = await response.json();
+      errorObj = json.detail || json;
+      errorDetail = errorObj?.message || errorDetail;
+    } catch {
+      // Use statusText fallback
+    }
+    const err = new Error(`SSE stream initiation failed (${response.status}): ${errorDetail}`);
+    (err as any).data = errorObj;
+    throw err;
+  }
+
+  yield* consumeEventStream(response);
+}
+
+/**
+ * Async generator that posts a clarification choice and resumes the streaming run.
+ *
+ * @param runId - The identifier of the paused ambiguous run.
+ * @param option - The user's chosen clarification option.
+ * @param options - Optional abort signal and in-memory auth token.
+ */
+export async function* streamClarify(
+  runId: string,
+  option: string,
+  options: { signal?: AbortSignal; token?: string | null } = {}
+): AsyncGenerator<AgentEvent, void, unknown> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'text/event-stream',
+  };
+
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`;
+  }
+
+  const response = await fetch('/chat/clarify', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      run_id: runId,
+      option,
+    }),
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    let errorDetail = response.statusText;
+    let errorObj: any = null;
+    try {
+      const json = await response.json();
+      errorObj = json.detail || json;
+      errorDetail = errorObj?.message || errorDetail;
+    } catch {
+      // Use statusText fallback
+    }
+    const err = new Error(`Clarification resumption failed (${response.status}): ${errorDetail}`);
+    (err as any).data = errorObj;
+    throw err;
+  }
+
+  yield* consumeEventStream(response);
 }

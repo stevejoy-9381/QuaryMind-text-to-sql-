@@ -7,6 +7,9 @@ import { PublicLayout } from './components/layout/PublicLayout';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { LandingPage } from './pages/LandingPage';
 import { Styleguide } from './pages/Styleguide';
+import { Login } from './pages/Login';
+import { Signup } from './pages/Signup';
+import { Chat } from './pages/app/Chat';
 
 /** Generic placeholder component rendering the section title per Prompt 24 rules. */
 function PagePlaceholder({ title, description }: { title: string; description?: string }): React.ReactElement {
@@ -58,8 +61,8 @@ export function App(): React.ReactElement {
             {/* Public Layout Routes */}
             <Route element={<PublicLayout />}>
               <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<PagePlaceholder title="Login" description="Sign in to your QueryMind account." />} />
-              <Route path="/signup" element={<PagePlaceholder title="Sign Up" description="Create a new QueryMind workspace." />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
               <Route path="/r/:token" element={<SharedReportPlaceholder />} />
               <Route path="/styleguide" element={<Styleguide />} />
             </Route>
@@ -73,7 +76,7 @@ export function App(): React.ReactElement {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<PagePlaceholder title="Chat Workspace" description="Natural language querying and analytical synthesis." />} />
+              <Route index element={<Chat />} />
               <Route path="history" element={<PagePlaceholder title="History" description="Review past queries and execution traces." />} />
               <Route path="saved" element={<PagePlaceholder title="Saved Questions" description="Quick access to pinned and recurring queries." />} />
               <Route path="sources" element={<PagePlaceholder title="Data Sources" description="Manage connected PostgreSQL databases and schemas." />} />

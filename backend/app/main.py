@@ -11,6 +11,9 @@ from fastapi.responses import JSONResponse
 
 from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
+from app.api.datasources import router as datasources_router
+from app.api.export import router as export_router
+from app.api.feedback import router as feedback_router
 from app.api.history import history_router, saved_router
 
 # WHY: Root FastAPI application instance serving API routes, SSE streams, and health checks
@@ -21,6 +24,9 @@ app.include_router(auth_router)
 app.include_router(chat_router)
 app.include_router(history_router)
 app.include_router(saved_router)
+app.include_router(datasources_router)
+app.include_router(export_router)
+app.include_router(feedback_router)
 
 
 # ------------------------------------------------------------------------------
