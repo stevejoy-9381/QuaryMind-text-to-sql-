@@ -14,6 +14,7 @@ import { Chat } from './pages/app/Chat';
 import { History } from './pages/app/History';
 import { Saved } from './pages/app/Saved';
 import { Sources } from './pages/app/Sources';
+import { Users } from './pages/app/admin/Users';
 import { DevResults } from './pages/app/DevResults';
 
 const queryClient = new QueryClient({
@@ -105,7 +106,7 @@ export function App(): React.ReactElement {
                   path="admin/users"
                   element={
                     <ProtectedRoute allowedRoles={['admin']}>
-                      <PagePlaceholder title="Admin Users" description="Manage organization members, credentials, and access roles." />
+                      <Users />
                     </ProtectedRoute>
                   }
                 />
