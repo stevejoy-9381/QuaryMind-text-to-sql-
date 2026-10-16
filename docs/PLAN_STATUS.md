@@ -33,12 +33,12 @@
 - [x] Prompt 30
 - [x] Prompt 31
 - [x] Prompt 32
-- [ ] Prompt 33
-- [ ] Prompt 34
-- [ ] Prompt 35
-- [ ] Prompt 36
-- [ ] Prompt 37
-- [ ] Prompt 38
+- [x] Prompt 33
+- [x] Prompt 34
+- [x] Prompt 35
+- [x] Prompt 36
+- [x] Prompt 37
+- [x] Prompt 38
 - [ ] Prompt 39
 - [ ] Prompt 40
 
