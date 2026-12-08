@@ -431,7 +431,11 @@ class SemanticRetriever:
                     metric_tables.update(["orders"])
                 if m.required_joins:
                     for rj in m.required_joins:
-                        metric_tables.add(rj.lower())
+                        join_match = re.search(r"\bjoin\s+([a-z_][a-z0-9_]*)", rj, re.IGNORECASE)
+                        if join_match:
+                            metric_tables.add(join_match.group(1).lower())
+                        elif re.fullmatch(r"[a-z_][a-z0-9_]*", rj.strip(), re.IGNORECASE):
+                            metric_tables.add(rj.strip().lower())
 
                 # WHY: Filter out metrics whose required underlying tables are forbidden to the role
                 if allowed_tables_set is not None and not metric_tables.issubset(allowed_tables_set):

@@ -53,12 +53,15 @@ jobs:
           ruff check ./backend
 
       - name: Initialize PostgreSQL databases & roles
+        env:
+          DATABASE_URL_DEMO: postgresql+psycopg://postgres:postgrespassword@localhost:5432/retail_demo
         run: |
           export PGPASSWORD=postgrespassword
           psql -h localhost -U postgres -d postgres -c "CREATE DATABASE retail_demo;"
           psql -h localhost -U postgres -d postgres -c "CREATE DATABASE querymind_app;"
           psql -h localhost -U postgres -d retail_demo -f db/demo/schema.sql
           psql -h localhost -U postgres -d retail_demo -f db/demo/roles.sql
+          python db/demo/generate_data.py
 
       - name: Run backend tests
         env:
