@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi",
     "uvicorn",
-    "pydantic>=2.0.0",
+    "pydantic[email]>=2.0.0",
     "sqlalchemy>=2.0.0",
     "psycopg[binary]>=3.1.0",
     "alembic",
@@ -23,7 +23,12 @@ dependencies = [
     "pytest-asyncio",
     "httpx",
     "ruff",
+    "python-dotenv",
 ]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["alembic*", "tests*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
